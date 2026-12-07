@@ -1,4 +1,4 @@
-﻿UMOWA LICENCYJNA Vox LAUNCHER
+﻿UMOWA LICENCYJNA VOXLIN LAUNCHER
 
 1. Licencja. Voxlin („Program”) jest udostępniany bezpłatnie do osobistego, niekomercyjnego użytku. Możesz go instalować i używać na swoich urządzeniach.
 2. Ograniczenia. Zabrania się sprzedaży, sublicencjonowania i dystrybucji zmodyfikowanych kopii Programu pod nazwą Voxlin oraz usuwania informacji o prawach autorskich.
