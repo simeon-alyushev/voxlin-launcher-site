@@ -4,4 +4,4 @@ Disallow: /auth/
 Disallow: /api/
 Disallow: /launcher/
 
-Sitemap: https://sa-launcher.pages.dev/sitemap.xml
+Sitemap: https://voxlin-launcher.pages.dev/sitemap.xml
