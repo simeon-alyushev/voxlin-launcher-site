@@ -91,7 +91,7 @@ The project focuses on customization, performance, convenience, and giving playe
 
 Screenshots and additional information are available on the official website.
 
-**Website:** https://sa-launcher.pages.dev
+**Website:** https://voxlin-launcher.pages.dev
 
 ---
 

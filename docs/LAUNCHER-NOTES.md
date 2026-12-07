@@ -351,7 +351,8 @@ npm run dist       # готово: launcher/dist/Voxlin-Setup-1.0.0.exe
 Лаунчер называется **Voxlin**, готовые сборки — **Vox** (Vox Vanilla, Vox PvP, Vox Servers, Vox Explorer, Vox Lite, Vox Cinematic), умные пресеты — Vox Boost. Установщик теперь `Voxlin-Setup-<версия>.exe`, ссылки для сайта — `voxlin://install?...`.
 - **Данные игроков не теряются:** `core/migrate.js` при первом запуске переносит папку «SA Launcher» в «Voxlin» (поэлементно, ничего не затирает, повтор безопасен), а сборки, созданные из готовых наборов, получают новые названия. Свои названия сборок не трогаются. Копии `options.txt` от Vox Boost, сделанные до переименования, по-прежнему откатываются. Тест: `scripts/test-migrate.js`.
 - Внутренние id готовых сборок (`vanilla-sa` и т.д.) оставлены прежними — на них завязаны сохранённые горячие клавиши, связь сборок с экземплярами и конфигурация на сервере.
-- Адрес сайта (`sa-launcher.pages.dev`), имя репозитория и appId установщика не менялись: appId сохранён, чтобы новая версия ставилась поверх старой, а не рядом.
+- **Единый адрес сайта — `https://voxlin-launcher.pages.dev`** (canonical, og:url, JSON-LD, sitemap, robots, README, `package.json`). Старый `sa-launcher.pages.dev` отдаёт страницы 301-редиректом (`functions/_middleware.js`), но `/api`, `/download`, `/auth`, `/launcher` и файл подтверждения Google не трогает — установленные лаунчеры продолжают работать. Тест: `scripts/test-site-address.js`.
+- appId установщика (`app.sa-launcher`) НЕ менялся: у electron-builder/NSIS appId определяет ключ установки и данные автообновления; смена appId ставит новую версию рядом со старой и ломает обновление. Имя репозитория тоже не менялось.
 
 ## Voxlin: переходы и эффекты
 `renderer/voxlin.js` (фон-разлом, парение), `voxlin-tr.js` (переходы), глитч появления животных — в `pane.js` (`drawGlitched`).
