@@ -6,26 +6,36 @@ G = {'V':["1...1","1...1","1...1","1...1","1...1",".1.1.","..1.."],
      'L':["1....","1....","1....","1....","1....","1....","11111"],
      'I':["11111","..1..","..1..","..1..","..1..","..1..","11111"],
      'N':["1...1","11..1","11..1","1.1.1","1..11","1..11","1...1"]}
-W, H, S, GAP = 310, 44, 6, 14          # итоговая картинка 310x44, «пиксель» буквы = 6 px
+W, H = 310, 44
+CW, CH, GAP, DEP = 8, 5, 10, 6           # клетка буквы 8x5 px, зазор между буквами 10 px, глубина объёма 6 px (вправо-вниз)
 def logo():
+    """Объёмные («3D») буквы как в оригинальном логотипе: фронтальная грань со светлой кромкой, тёмная боковая грань, чёрный контур."""
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    text = 'VOXLIN'; tw = len(text) * 5 * S + (len(text) - 1) * GAP; x0 = (W - tw) // 2 ; y0 = 1
-    cols = [(0xc9, 0x9b, 0xff), (0xa8, 0x55, 0xf7), (0x7a, 0x2c, 0xd6)]       # светлая грань, основа, тень
-    for i, ch in enumerate(text):
-        ox = x0 + i * (5 * S + GAP)
+    text = 'VOXLIN'; lw = 5 * CW; tw = len(text) * lw + (len(text) - 1) * GAP; x0 = (W - DEP - tw) // 2 + 1; y0 = 2
+    def cells(ch, ox, oy):
         for r, row in enumerate(G[ch]):
             for c, v in enumerate(row):
-                if v != '1': continue
-                x, y = ox + c * S, y0 + r * S
-                d.rectangle([x + 2, y + 2, x + S + 1, y + S + 1], fill=(20, 8, 40, 255))   # объёмная тень
-        for r, row in enumerate(G[ch]):
-            for c, v in enumerate(row):
-                if v != '1': continue
-                x, y = ox + c * S, y0 + r * S
-                d.rectangle([x, y, x + S - 1, y + S - 1], fill=cols[1] + (255,))
-                up = r > 0 and G[ch][r - 1][c] == '1'; dn = r < 6 and G[ch][r + 1][c] == '1'
-                if not up: d.rectangle([x, y, x + S - 1, y + 1], fill=cols[0] + (255,))
-                if not dn: d.rectangle([x, y + S - 2, x + S - 1, y + S - 1], fill=cols[2] + (255,))
+                if v == '1': yield r, c, ox + c * CW, oy + r * CH
+    OUT, SIDE, SIDE2 = (12, 4, 26, 255), (74, 28, 132, 255), (52, 18, 98, 255)
+    for i, ch in enumerate(text):                                  # 1) контур + боковая грань: копии со сдвигом, от дальней к ближней
+        ox = x0 + i * (lw + GAP)
+        for k in range(DEP, 0, -1):
+            dx, dy = k * 2 // 3, k
+            for r, c, x, y in cells(ch, ox, y0):
+                d.rectangle([x + dx - 1, y + dy - 1, x + dx + CW, y + dy + CH], fill=OUT if k == DEP else (SIDE if k % 2 else SIDE2))
+    for i, ch in enumerate(text):                                  # 2) фронтальная грань
+        ox = x0 + i * (lw + GAP); G7 = G[ch]
+        for r, c, x, y in cells(ch, ox, y0):
+            d.rectangle([x - 1, y - 1, x + CW, y + CH], fill=OUT)                              # контур
+        for r, c, x, y in cells(ch, ox, y0):
+            d.rectangle([x, y, x + CW - 1, y + CH - 1], fill=(168, 85, 247, 255))
+            up = r > 0 and G7[r - 1][c] == '1'; dn = r < 6 and G7[r + 1][c] == '1'
+            lf = c > 0 and G7[r][c - 1] == '1'; rt = c < 4 and G7[r][c + 1] == '1'
+            if not up: d.rectangle([x, y, x + CW - 1, y], fill=(214, 170, 255, 255))
+            if not lf: d.rectangle([x, y, x, y + CH - 1], fill=(196, 140, 252, 255))
+            if not dn: d.rectangle([x, y + CH - 1, x + CW - 1, y + CH - 1], fill=(122, 44, 214, 255))
+            if not rt: d.rectangle([x + CW - 1, y, x + CW - 1, y + CH - 1], fill=(122, 44, 214, 255))
+            d.point((x + 2, y + 2), fill=(190, 120, 250, 255)); d.point((x + 5, y + 3), fill=(150, 66, 228, 255))   # «каменная» фактура
     return im
 L = logo(); out = 'src/main/assets/voxpack/'
 # старый макет (до 1.21): 256x256, левая половина логотипа в (0,0), правая — в (0,45), каждая 155x44
