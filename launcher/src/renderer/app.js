@@ -459,7 +459,7 @@ function viewSettings() {
    ${adv() ? `<label class="lab">${esc(t('discordId'))}</label><input id="gdi" style="width:100%" placeholder="1234567890123456789" value="${esc(s.discordClientId || '')}">` : ''}</div>
   <h2 id="sx-ui">${esc(t('secUi'))}</h2><div class="card">
    <div class="setrow"><div class="grow"><b>${esc(t('fxTitle'))}</b><small>${esc(t('fxTitleD'))}</small></div></div>
-   ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxWx'], ['fxGlitch']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
+   ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxWx'], ['fxGlitch'], ['fxIntro']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
    <div class="setrow"><div class="grow">${esc(t('voxPack'))}<small>${esc(t('voxPackD'))}</small></div><button class="sw ${s.voxPack !== false ? 'on' : ''}" data-tgf="voxPack"></button></div>
    <div class="setrow"><div class="grow">${esc(t('uiScale'))}</div><input type="range" id="gus" min="80" max="130" step="5" value="${s.uiScale || 100}"><b id="gusv" style="width:48px;text-align:right">${s.uiScale || 100}%</b></div>
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
@@ -1379,6 +1379,7 @@ document.addEventListener('click', async ev => {
   if (!S.settings.lang) { const l = (info.locale || 'en').toLowerCase().slice(0, 2); S.settings.lang = LANGS[l] ? l : 'en'; api('settings:set', { lang: S.settings.lang }).catch(() => {}); }
   if (!S.settings.designV) { const p = { designV: 2 }; if (S.settings.theme === 'dark') p.theme = 'voxlin'; if (S.settings.accent === '#4ade80') p.accent = '#a855f7'; Object.assign(S.settings, p); api('settings:set', p).catch(() => {}); }   // новый облик: тёмная тема и зелёный акцент прежнего дизайна → Voxlin (свои выборы не трогаем)
   applyTheme({ instant: true }); await refresh(); renderRail(); renderView(); loadRecent();
+  try { VoxFX.intro(S.settings); } catch (_) {}   // заставка «разлом → куб» (только стиль «новый»)
   if (S.settings.welcomed === false) { if (!S.settings.uiStyle) styleChooser(() => welcome(1)); else welcome(1); }
   else api('whatsnew:get').then(w => { if (w && w.version) whatsNew(w); }).catch(() => {});
   api('app:pendingLink').then(l => { if (l) deepLink(l); }).catch(() => {});
