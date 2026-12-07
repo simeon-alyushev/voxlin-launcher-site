@@ -89,30 +89,71 @@ The project focuses on customization, performance, convenience, and giving playe
 
 ## Screenshots
 
-Screenshots and additional information are available on the official website.
+Captured from the real launcher interface (the preview build with sample data, not a mock-up). Regenerate with `node launcher/scripts/shoot-readme.js`.
+
+| Home | Instance (mods, conflict warnings) |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Instance](docs/screenshots/instance.png) |
+| **Discover (Modrinth / CurseForge)** | **Settings** |
+| ![Discover](docs/screenshots/discover.png) | ![Settings](docs/screenshots/settings.png) |
 
 **Website:** https://voxlin-launcher.pages.dev
 
 ---
 
+## Requirements
+
+- Windows 10/11 (installer `.exe`), macOS (`.dmg`) or Linux (`.AppImage`).
+- A Minecraft: Java Edition license on a Microsoft account (required to play).
+- Internet access for the first launch (versions, libraries, assets and Java are downloaded on demand).
+- Java: you do **not** need to install it. Voxlin downloads the Java runtime that the chosen Minecraft version asks for (taken from the game's `version.json`).
+- Minecraft: Bedrock Edition support (worlds, packs, servers) is Windows-only.
+
 ## Installation
 
-Download the latest available release from the official website or GitHub Releases.
+1. Download the installer for your system from the website or GitHub Releases.
+2. Run it, choose the language and accept the license (the installer follows your system language, English by default).
+3. Start Voxlin. On first launch pick an interface style (New / Classic / Lite) and sign in.
 
-1. Download the installer for your operating system.
-2. Run the installer.
-3. Select your preferred language.
-4. Accept the license agreement.
-5. Choose the installation directory.
-6. Complete the installation.
-7. Launch Voxlin and sign in with your Microsoft account.
+## Sign-in
+
+Voxlin uses the official Microsoft sign-in in your browser; the launcher never sees your password. The Minecraft profile is checked through Mojang services. Ely.by accounts are supported for skins/servers that use them, but only a licensed Microsoft account unlocks owner-only features.
+
+## Mods, modpacks and content
+
+Open **Discover**, choose **Modrinth** or **CurseForge**, then mods, modpacks, resource packs or shaders. Required dependencies are installed with the content. Each mod row in an instance shows compatibility problems (wrong Minecraft version, missing library, known conflicts, unstable versions). Some CurseForge files forbid third-party downloads; Voxlin lists them as "manual" with a link instead of bypassing the restriction.
+
+## FAQ
+
+**Is Voxlin free?** Yes.
+**Do I need a license?** Yes, Minecraft: Java Edition. Unlicensed accounts are not supported.
+**Where are my instances?** In the Voxlin data folder (the old "SA Launcher" folder is migrated automatically on first start).
+**Can I change the language?** Settings → Language. By default Voxlin follows the system/browser language and falls back to English; your own choice always wins.
+
+## Troubleshooting
+
+- **The game crashes after installing/updating a mod:** open the instance → Mods; rows marked *Incompatible*, *Missing library* or *Possible conflict* show the likely cause. Use *Choose version* to pick another version of that mod. Voxlin never downgrades or removes mods without asking.
+- **Sign-in window does not open:** check that your default browser works and that a firewall/antivirus does not block the launcher, then retry.
+- **Java errors:** make sure the instance uses automatic Java (Instance → Settings); Voxlin picks the runtime required by the Minecraft version. If it still fails, attach the log in an issue.
+- **Out of memory / lag:** Instance → Settings → memory, or use Optimize / Vox Boost; the Lite interface style uses the least RAM.
+- **Still stuck:** open an issue with the log from Instance → Logs (remove personal data first).
 
 ---
 
 ## Building from Source
 
-### Requirements
+Requirements: Node.js 18+, npm.
 
-- Node.js 18 or newer.
-- npm.
-- Windows for
+```bash
+cd launcher
+npm install
+npm start          # run in Electron
+node scripts/test-all.js   # full test suite
+npm run dist         # Windows; dist:mac / dist:linux on the matching OS
+```
+
+The backend (Cloudflare Worker + D1) lives in `worker/`; see `worker/README.md`.
+
+## License
+
+See the license agreement shown by the installer (`launcher/build/license.txt`). Voxlin is an independent project and is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.
