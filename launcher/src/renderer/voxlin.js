@@ -96,6 +96,7 @@ const VoxFX = (() => {
   function apply(s) {
     st = s || st; html.dataset.vx = envOn() ? '1' : '0';
     html.dataset.vxFloat = on('fxFloat') ? 'on' : 'off'; html.dataset.vxGlow = on('fxGlow') ? 'on' : 'off'; html.dataset.vxBg = on('fxBg') ? 'on' : 'off';
+    html.dataset.style = (s && s.uiStyle) || 'new';
     run(); queue();
   }
   return { apply, scatter, themeChanged, on, get running() { return !!raf; }, debug: () => ({ running: !!raf, frags: frags.length, fog: fog.length, floating: document.querySelectorAll('[data-vf]').length }) };

@@ -104,6 +104,20 @@ function applyTheme(o = {}) {
   const changed = VoxFX.themeChanged(s.theme);
   if (!o.instant && changed) VoxFX.weather(run); else { VoxFX.settle(); run(); }
 }
+/* ---------- стиль интерфейса: «новый» / «старый» / «упрощённый» ---------- */
+// Набор значений для эффектов. Отдельные переключатели в настройках после выбора стиля по-прежнему можно менять.
+const UI_STYLES = {
+  new: { anims: true, fxFloat: true, fxBg: true, fxGlow: true, fxCube: true, fxWx: true, fxGlitch: true, fxIntro: true },
+  classic: { anims: true, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxWx: false, fxGlitch: false, fxIntro: false },
+  lite: { anims: false, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxWx: false, fxGlitch: false, fxIntro: false }
+};
+const uiStyle = () => S.settings.uiStyle || 'new';
+function setStyle(k) { if (!UI_STYLES[k]) return; setS({ uiStyle: k, ...UI_STYLES[k] }); }
+const styleCards = cur => ['new', 'classic', 'lite'].map(k => `<button class="card stylecard ${cur === k ? 'on' : ''}" data-ustyle="${k}"><b>${esc(t('style' + k[0].toUpperCase() + k.slice(1)))}</b><span class="mu sm">${esc(t('style' + k[0].toUpperCase() + k.slice(1) + 'D'))}</span></button>`).join('');
+function styleChooser(next) {   // первый запуск: до приветствия
+  modal(`<h2 style="text-align:center">${esc(t('uiStyleAsk'))}</h2><p class="mu" style="text-align:center">${esc(t('uiStyleAskD'))}</p><div class="stylecards">${styleCards('')}</div>`);
+  S.afterStyle = next;
+}
 const setS = patch => { Object.assign(S.settings, patch); applyTheme(); api('settings:set', patch).catch(() => {}); };
 
 /* ---------- каркас ---------- */
@@ -411,7 +425,7 @@ async function versionChoice(instId, projectId, all) {
 
 /* ---------- Настройки ---------- */
 // Полоска навигации по разделам настроек (вверху, в одной строке с заголовком; липкая): прокрутка к разделу и подсветка текущего
-const SETSEC = [['sx-mode', 'tool', 'uiMode'], ['sx-look', 'shirt', 'appearance'], ['sx-lang', 'globe', 'language'], ['sx-game', 'play', 'secGame'], ['sx-ui', 'compass', 'secUi'], ['sx-sys', 'gear', 'secSys'], ['sx-app', 'refresh', 'launcher'], ['sx-acc', 'user', 'accounts']];
+const SETSEC = [['sx-mode', 'tool', 'uiMode'], ['sx-style', 'shirt', 'uiStyle'], ['sx-look', 'shirt', 'appearance'], ['sx-lang', 'globe', 'language'], ['sx-game', 'play', 'secGame'], ['sx-ui', 'compass', 'secUi'], ['sx-sys', 'gear', 'secSys'], ['sx-app', 'refresh', 'launcher'], ['sx-acc', 'user', 'accounts']];
 function setNav() {
   const nav = $('#setnav'), view = $('#view'); if (!nav) return;
   const mark = id => nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sx === id));
@@ -435,6 +449,7 @@ function viewSettings() {
    <label class="lab" style="margin-top:0">${esc(t('theme'))}</label><div class="themes">${THEMES.map(([k, bg, c]) => `<button class="th ${s.theme === k ? 'on' : ''}" data-th="${k}"><div class="pv" style="background:${bg};--c:${k === 'custom' ? '#fff' : s.accent}"></div>${esc(t({ voxlin: 'themeVoxlin', dark: 'dark', light: 'light', amoled: 'amoled', glass: 'glass', glasslight: 'glass', cold: 'snow', warm: 'sun', autumn: 'leaves', spring: 'rain', night: 'night', custom: 'custom' }[k]))}${k === 'glasslight' ? ' ☀' : ''}</button>`).join('')}</div>
    <label class="lab">${esc(t('accent'))}</label><div class="row wrap">${ACCENTS.map(c => `<button class="swatch ${s.accent === c ? 'on' : ''}" data-acc-c="${c}" style="background:${c}"></button>`).join('')}<label class="swatch cust ${ACCENTS.includes(s.accent) ? '' : 'on'}" title="${esc(t('custom'))}" style="background:${ACCENTS.includes(s.accent) ? 'conic-gradient(#f87171,#facc15,#4ade80,#22d3ee,#4f8cff,#a78bfa,#f87171)' : esc(s.accent)}"><input type="color" id="accc" value="${esc(s.accent)}" style="opacity:0;width:100%;height:100%;cursor:pointer"></label></div>
    ${s.theme === 'custom' ? `<div class="row gap wrap" style="margin-top:6px"><div><label class="lab">${esc(t('bg'))}</label><input type="color" id="cbg" value="${esc(s.customBg)}"></div><div><label class="lab">${esc(t('card'))}</label><input type="color" id="ccd" value="${esc(s.customCard)}"></div></div>${bgSettingsHTML()}` : ''}</div>
+  <h2 id="sx-style">${esc(t('uiStyle'))}</h2><div class="stylecards">${styleCards(uiStyle())}</div>
   <h2 id="sx-lang">${esc(t('language'))}</h2><div class="langs">${LANG_LIST.map(([c, n]) => `<button class="${s.lang === c ? 'on' : ''}" data-lang="${c}">${esc(n)}</button>`).join('')}</div>
   <h2 id="sx-game">${esc(t('secGame'))}</h2><div class="card">
    <label class="lab" style="margin-top:0">${esc(t('memory'))}: <b id="gm">${s.memory}</b></label><input type="range" id="gmr" min="1024" max="16384" step="512" value="${s.memory}">
@@ -1155,6 +1170,7 @@ document.addEventListener('click', async e => {
   if (q('[data-wend]')) return welcomeEnd();
   if ((b = q('[data-wnext]'))) { const n = +b.dataset.wnext; return n >= 3 ? welcomeEnd() : welcome(n + 1); }
   if ((b = q('[data-uimodal]'))) { if (b.dataset.uimodal === (adv() ? 'advanced' : 'simple')) return; setS({ uiMode: b.dataset.uimodal }); return newInstanceModal('custom'); }
+  if ((b = q('[data-ustyle]'))) { setStyle(b.dataset.ustyle); if (S.afterStyle) { const f = S.afterStyle; S.afterStyle = null; closeModal(); return f(); } return viewSettings(); }
   if ((b = q('[data-uimode]'))) { setS({ uiMode: b.dataset.uimode }); return viewSettings(); }
   if (q('[data-skretry]')) { S.skins = null; return viewSkins(); }
   if ((b = q('[data-skv]'))) { S.skView = b.dataset.skv; return renderSkins(); }
@@ -1363,7 +1379,7 @@ document.addEventListener('click', async ev => {
   if (!S.settings.lang) { const l = (info.locale || 'en').toLowerCase().slice(0, 2); S.settings.lang = LANGS[l] ? l : 'en'; api('settings:set', { lang: S.settings.lang }).catch(() => {}); }
   if (!S.settings.designV) { const p = { designV: 2 }; if (S.settings.theme === 'dark') p.theme = 'voxlin'; if (S.settings.accent === '#4ade80') p.accent = '#a855f7'; Object.assign(S.settings, p); api('settings:set', p).catch(() => {}); }   // новый облик: тёмная тема и зелёный акцент прежнего дизайна → Voxlin (свои выборы не трогаем)
   applyTheme({ instant: true }); await refresh(); renderRail(); renderView(); loadRecent();
-  if (S.settings.welcomed === false) welcome(1);
+  if (S.settings.welcomed === false) { if (!S.settings.uiStyle) styleChooser(() => welcome(1)); else welcome(1); }
   else api('whatsnew:get').then(w => { if (w && w.version) whatsNew(w); }).catch(() => {});
   api('app:pendingLink').then(l => { if (l) deepLink(l); }).catch(() => {});
   if (S.settings.checkUpdates !== false) api('launcher:check').then(r => { S.lupd = r; if (r.available) toast(t('newVer') + ': ' + r.latest, 'ok'); }).catch(() => {});
