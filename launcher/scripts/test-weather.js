@@ -67,8 +67,9 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
   // 5) белка грызёт орех: подходит, орех исчезает, орех уменьшается, затем снова ходит
   await page.evaluate(() => SAPane._t.clear());
   const sq = await page.evaluate(() => SAPane._t.add('squirrel', { at: .3, set: { face: 1, jt: 1e9 } })); await page.evaluate(() => SAPane._t.add('acorn', { at: .36 }));
+  await page.evaluate(() => { window.__minNut = 1; const f = () => { const q = SAPane._t.ents().find(e => e.type === 'squirrel'); if (q && q.st === 'eat') window.__minNut = Math.min(window.__minNut, q.nut); requestAnimationFrame(f); }; f(); });   // орех замеряем на каждом кадре (опрос раз в 150 мс под нагрузкой пропускал еду)
   const seen = new Set(); let minNut = 1, ateAt = 0; for (let i = 0; i < 200; i++) { await wait(150); const es = await ents(), q = es.find(e => e.type === 'squirrel'); if (!q) break; seen.add(q.st); if (q.st === 'eat') { ateAt = ateAt || i; minNut = Math.min(minNut, q.nut); } if (seen.has('eat') && q.st !== 'eat') break; }
-  assert(seen.has('eat'), 'белка начала есть орех: ' + [...seen]); assert(minNut < .8, 'орех постепенно съедается: ' + minNut); assert(!(await ents()).some(e => e.type === 'acorn' && !e.dead), 'орех съеден'); 
+  assert(seen.has('eat'), 'белка начала есть орех: ' + [...seen]); minNut = Math.min(minNut, await page.evaluate(() => window.__minNut)); assert(minNut < .8, 'орех постепенно съедается: ' + minNut); assert(!(await ents()).some(e => e.type === 'acorn' && !e.dead), 'орех съеден'); 
   console.log('  ✓ белка находит и грызёт орех (' + [...seen].join('→') + ')');
   // 6) реакция на курсор: лягушка (spring) отпрыгивает, краб убегает, белка убегает, кот просыпается и смотрит
   await theme('spring', 600); await page.evaluate(() => SAPane._t.clear());

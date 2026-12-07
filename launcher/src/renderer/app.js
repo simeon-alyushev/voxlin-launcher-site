@@ -1376,7 +1376,7 @@ document.addEventListener('click', async ev => {
 (async function init() {
   const info = await api('app:init'); Object.assign(S, { accounts: info.accounts, site: info.site, version: info.version, platform: info.platform });
   Object.assign(S.settings, info.settings);
-  if (!S.settings.lang) { const l = (info.locale || 'en').toLowerCase().slice(0, 2); S.settings.lang = LANGS[l] ? l : 'en'; api('settings:set', { lang: S.settings.lang }).catch(() => {}); }
+  if (!S.settings.lang) { const cand = [info.locale, ...(navigator.languages || [])].filter(Boolean).map(x => String(x).toLowerCase()); const l = cand.map(c => LANGS[c] ? c : c.split('-')[0]).find(c => LANGS[c]) || 'en'; S.settings.lang = l; /* язык системы → поддерживаемый, иначе английский */ api('settings:set', { lang: S.settings.lang }).catch(() => {}); }
   if (!S.settings.designV) { const p = { designV: 2 }; if (S.settings.theme === 'dark') p.theme = 'voxlin'; if (S.settings.accent === '#4ade80') p.accent = '#a855f7'; Object.assign(S.settings, p); api('settings:set', p).catch(() => {}); }   // новый облик: тёмная тема и зелёный акцент прежнего дизайна → Voxlin (свои выборы не трогаем)
   applyTheme({ instant: true }); await refresh(); renderRail(); renderView(); loadRecent();
   try { VoxFX.intro(S.settings); } catch (_) {}   // заставка «разлом → куб» (только стиль «новый»)

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -301,7 +301,7 @@ const TH0=[["dark","#0f1115"],["light","#f4f6fa"],["glass","linear-gradient(135d
 const TH=[["dark","#0f1115"],["light","#f4f6fa"],["amoled","#000"],["cold","linear-gradient(135deg,#0a1626,#7cc4ff)"],["warm","linear-gradient(135deg,#fff3dc,#ffb347)"],["autumn","linear-gradient(135deg,#1d120b,#e8742c)"],["spring","linear-gradient(135deg,#0b1a1c,#5ec8d8)"]];
 const $=s=>document.querySelector(s),root=document.documentElement;
 const OSN={windows:"Windows",macos:"macOS",linux:"Linux"};
-const st={t:"dark",a:"#f87171",l:"ru",o:(u=>/Mac/.test(u)&&!/iPhone|iPad/.test(u)?"macos":/Linux/.test(u)&&!/Android/.test(u)?"linux":"windows")(navigator.userAgent)};
+const st={t:"dark",a:"#f87171",l:"en",o:(u=>/Mac/.test(u)&&!/iPhone|iPad/.test(u)?"macos":/Linux/.test(u)&&!/Android/.test(u)?"linux":"windows")(navigator.userAgent)};
 const TX={ru:{retry:"Обновить",pop:"Самые популярные моды",mc:"Версия Minecraft",ld:"Загрузчик",any:"Любая",dl:"Скачать",no:"Не поддерживается",page:"Открыть страницу",none:"Нет файлов",ol:"Открыть в Voxlin",olh:"Лаунчер не открылся? Он не установлен или устарел — скачайте версию 1.5.0 или новее."},en:{retry:"Refresh",pop:"Most popular mods",mc:"Minecraft version",ld:"Loader",any:"Any",dl:"Download",no:"Not supported",page:"Open page",none:"No files",ol:"Open in Voxlin",olh:"Nothing happened? The launcher is not installed or too old — download version 1.5.0 or newer."},pl:{retry:"Odśwież",pop:"Najpopularniejsze mody",mc:"Wersja Minecrafta",ld:"Loader",any:"Dowolna",dl:"Pobierz",no:"Nieobsługiwane",page:"Otwórz stronę",none:"Brak plików",ol:"Otwórz w Voxlin",olh:"Nic się nie stało? Launcher nie jest zainstalowany lub jest za stary — pobierz wersję 1.5.0 lub nowszą."},uk:{retry:"Оновити",pop:"Найпопулярніші моди",mc:"Версія Minecraft",ld:"Завантажувач",any:"Будь-яка",dl:"Завантажити",no:"Не підтримується",page:"Відкрити сторінку",none:"Немає файлів",ol:"Відкрити в Voxlin",olh:"Нічого не сталося? Лаунчер не встановлено або застарів — завантажте версію 1.5.0 або новішу."}};
 const tx=k=>(TX[st.l]||TX.en)[k]||TX.en[k];
 const TY={ru:{mod:"Мод",shader:"Шейдер",resourcepack:"Ресурспак",modpack:"Сборка",own:"Свой цвет",out:"Выйти",outall:"Выйти из всех"},en:{mod:"Mod",shader:"Shader",resourcepack:"Resource pack",modpack:"Modpack",own:"Custom color",out:"Log out",outall:"Log out of all"},pl:{mod:"Mod",shader:"Shader",resourcepack:"Paczka zasobów",modpack:"Zestaw",own:"Własny kolor",out:"Wyloguj",outall:"Wyloguj ze wszystkich"},uk:{mod:"Мод",shader:"Шейдер",resourcepack:"Ресурспак",modpack:"Збірка",own:"Власний колір",out:"Вийти",outall:"Вийти з усіх"}};
@@ -338,7 +338,9 @@ function loop(){T+=.016;cx.clearRect(0,0,W,H);
   if(p.y>H+30||p.x<-30||p.x>W+30){p.y=-30;p.x=R(0,W)}}
  raf=requestAnimationFrame(loop)}
 rs();addEventListener("resize",()=>{rs();if(mode){const m=mode;mode="";fxStart(m)}});
-function ld(){try{Object.assign(st,JSON.parse(localStorage.getItem("sa")||"{}"))}catch(e){}}
+// Язык: 1) сохранённый выбор пользователя, 2) язык браузера (если поддерживается), 3) английский
+function detectLang(){for(const x of (navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""])){const c=String(x).toLowerCase();if(L[c])return c;const b=c.split("-")[0];if(L[b])return b}return"en"}
+function ld(){let sv0={};try{sv0=JSON.parse(localStorage.getItem("sa")||"{}")}catch(e){}Object.assign(st,sv0);if(!sv0.l||!L[sv0.l])st.l=detectLang()}
 function sv(){try{localStorage.setItem("sa",JSON.stringify(st))}catch(e){}}
 
 /* ---- расширенная главная: тексты (ru/en, остальные языки показывают английский) ---- */

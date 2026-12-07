@@ -1,4 +1,4 @@
-﻿Vox LAUNCHER — END USER LICENSE AGREEMENT
+﻿VOXLIN LAUNCHER — END USER LICENSE AGREEMENT
 
 1. Grant. Voxlin ("the Software") is provided free of charge for personal, non-commercial use. You may install and use it on your devices.
 2. Restrictions. You may not sell, sublicense or redistribute modified copies of the Software under the Voxlin name, nor remove copyright notices.

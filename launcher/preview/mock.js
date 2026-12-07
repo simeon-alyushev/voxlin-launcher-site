@@ -4,7 +4,7 @@
 (() => {
   const q = new URLSearchParams(location.search), now = Date.now();
   const svg = c => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${c}"/></svg>`);
-  const settings = { lang: q.get('lang') || 'ru', theme: q.get('theme') || 'dark', accent: '#6c8cff', ...(q.get('fx') === '1' ? {} : { fxCube: false, fxWx: false, fxGlitch: false }),   // тяжёлые переходы в тестах выключены (?fx=1 включает)
+  const settings = { lang: q.get('lang') === 'auto' ? null : (q.get('lang') || 'ru'), theme: q.get('theme') || 'dark', accent: '#6c8cff', ...(q.get('fx') === '1' ? {} : { fxCube: false, fxWx: false, fxGlitch: false }),   // тяжёлые переходы в тестах выключены (?fx=1 включает)
      uiMode: q.get('mode') === 'simple' ? 'simple' : 'advanced', welcomed: q.get('welcome') !== '1', fxIntro: q.get('intro') === '1', ...(q.get('style') ? { uiStyle: q.get('style') } : {}), memory: 4096, selected: 'a1', checkUpdates: false, lite: q.get('lite') === '1', anims: q.get('anims') !== '0', customBg: '#12141a', customCard: '#1b1f29', customBgs: [], customBgSel: '' };
   const inst = [
     { id: 'i1', name: 'Vox Vanilla', mc: '1.21.1', loader: 'fabric', loaderVersion: '0.16.9', iconData: '', playtime: 7200, lastPlayed: now - 36e5, group: '', memory: 4096 },
@@ -17,7 +17,7 @@
   const png = svg('#a67');   // вместо настоящих скинов
   const F = {
     'whatsnew:get': () => q.get('whatsnew') ? { version: '2.5.6', notes: [{ text: 'Проверка запуском + скины Mojang/Ely.by', pr: 9 }, { text: 'Лаунчер почти не ест память, пока идёт игра', pr: 10 }, { text: 'Поле мыши в погоде меньше', pr: null }] } : null,
-    'app:init': () => ({ platform: q.get('os') || 'win32', accounts: [{ id: 'a1', name: 'Steve', p: 'ms' }], site: 'https://sa.example', version: '1.7.0', locale: 'ru', settings }),
+    'app:init': () => ({ platform: q.get('os') || 'win32', accounts: [{ id: 'a1', name: 'Steve', p: 'ms' }], site: 'https://sa.example', version: '1.7.0', locale: q.has('locale') ? q.get('locale') : 'ru', settings }),
     'boost:info': o => { const pr = o.preset || 'balanced', m = { balanced: [6144, 1024], fps: [8192, 4096], weak: [3072, 512] }[pr]; return { hw: { ram: 16384, cores: 8 }, rec: 'balanced', current: '', preset: pr, plan: { mem: m[0], xms: m[1], gc: 'G1', java: 21, flags: '-XX:+UseG1GC -XX:+DisableExplicitGC -XX:MaxGCPauseMillis=100' }, opts: { exists: true, backup: false, changes: [{ key: 'renderDistance', from: '16', to: '12' }, { key: 'particles', from: '0', to: '1' }] }, userFlags: false, userMem: false, running: false }; }, 'boost:apply': () => ({ changed: 2 }), 'boost:off': () => ({}),
     'bedrock:info': () => ({ supported: true, editions: [{ id: 'release', installed: q.get('br') !== '0', version: '1.21.50.7', dir: 'C:\\Users\\Steve\\AppData\\Roaming\\Minecraft Bedrock\\Users\\Shared\\games\\com.mojang' }, { id: 'preview', installed: false, version: '' }] }),
     'bedrock:worlds': () => [{ folder: 'abc=', owner: 'Shared', name: 'Мой мир', time: now - 36e5, size: 84e6, icon: '' }, { folder: 'def=', owner: 'Shared', name: 'Выживание 2', time: now - 4 * 864e5, size: 210e6, icon: '' }],
