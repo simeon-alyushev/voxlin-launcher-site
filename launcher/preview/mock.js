@@ -8,12 +8,12 @@
      uiMode: q.get('mode') === 'simple' ? 'simple' : 'advanced', welcomed: q.get('welcome') !== '1', fxIntro: q.get('intro') === '1', ...(q.get('style') ? { uiStyle: q.get('style') } : {}), memory: 4096, selected: 'a1', checkUpdates: false, lite: q.get('lite') === '1', anims: q.get('anims') !== '0', customBg: '#12141a', customCard: '#1b1f29', customBgs: [], customBgSel: '' };
   const inst = [
     { id: 'i1', name: 'Vox Vanilla', mc: '1.21.1', loader: 'fabric', loaderVersion: '0.16.9', iconData: '', playtime: 7200, lastPlayed: now - 36e5, group: '', memory: 4096 },
-    { id: 'i2', name: 'Моя сборка', mc: '1.20.1', loader: 'forge', loaderVersion: '47.2.0', iconData: '', playtime: 0, lastPlayed: 0, group: 'Мои', memory: 6144,
+    { id: 'i2', name: q.get('lang') === 'en' ? 'My Modpack' : 'Моя сборка', mc: '1.20.1', loader: 'forge', loaderVersion: '47.2.0', iconData: '', playtime: 0, lastPlayed: 0, group: 'Мои', memory: 6144,
       manual: [{ name: 'someblocked-mod.jar', reason: 'blocked', url: 'https://www.curseforge.com/projects/1', kind: 'mod' }] },
-    { id: 'i3', name: 'Чистая 26.1', mc: '26.1', loader: 'vanilla', loaderVersion: '', iconData: '', playtime: 600, lastPlayed: now - 864e5, group: '' }
+    { id: 'i3', name: q.get('lang') === 'en' ? 'Clean 26.1' : 'Чистая 26.1', mc: '26.1', loader: 'vanilla', loaderVersion: '', iconData: '', playtime: 600, lastPlayed: now - 864e5, group: '' }
   ];
   const mcv = [['26.3', 'release', 2], ['26.2', 'release', 150], ['26.1', 'release', 240], ['1.21.1', 'release', 400], ['1.20.1', 'release', 900], ['25w14a', 'snapshot', 3], ['1.8.9', 'old_release', 3000]].map(([id, type, d]) => ({ id, type, time: now - d * 864e5 }));
-  const hit = (n, i, src) => ({ id: String(i), title: n, desc: 'Описание сборки или мода для предпросмотра', icon: svg('#4a8'), downloads: 123456 * i, author: 'author', type: 'mod', src: src || 'modrinth', loaders: ['fabric'] });
+  const hit = (n, i, src) => ({ id: String(i), title: n, desc: q.get('lang') === 'en' ? 'Sample description for the preview' : 'Описание сборки или мода для предпросмотра', icon: svg('#4a8'), downloads: 123456 * i, author: 'author', type: 'mod', src: src || 'modrinth', loaders: ['fabric'] });
   const png = svg('#a67');   // вместо настоящих скинов
   const F = {
     'whatsnew:get': () => q.get('whatsnew') ? { version: '2.5.6', notes: [{ text: 'Проверка запуском + скины Mojang/Ely.by', pr: 9 }, { text: 'Лаунчер почти не ест память, пока идёт игра', pr: 10 }, { text: 'Поле мыши в погоде меньше', pr: null }] } : null,
