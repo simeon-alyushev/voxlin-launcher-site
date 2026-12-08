@@ -323,6 +323,7 @@ const handlers = {
     return n;
   },
   'bedrock:servers': list => { if (Array.isArray(list)) store.set({ bedrockServers: list.slice(0, 30).map(s => ({ name: String(s.name || '').slice(0, 40), host: String(s.host || '').trim().slice(0, 253), port: Math.min(65535, Math.max(1, Number(s.port) || 19132)) })).filter(s => BR.HOST_RE.test(s.host) || /^\d{1,3}(\.\d{1,3}){3}$/.test(s.host)) }); return store.settings.bedrockServers || []; },
+  'discord:status': () => rpc ? rpc.status() : { enabled: false, connected: false, ready: false, shown: false, error: '' },
   'shell:open': url => { if (/^https:\/\//.test(url)) shell.openExternal(url); },
   'shell:site': p => shell.openExternal(cfg.siteUrl + (p || ''))
 };
