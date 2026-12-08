@@ -29,6 +29,7 @@ export async function latestRelease(env) {
 export const pick = {
   windows: a => /\.exe$/i.test(a.name) && !/blockmap/i.test(a.name),
   macos: a => /\.dmg$/i.test(a.name),
-  linux: a => /\.AppImage$/i.test(a.name) || /\.deb$/i.test(a.name)
+  linux: a => /\.AppImage$/i.test(a.name) || /\.deb$/i.test(a.name),
+  android: a => /\.apk$/i.test(a.name)
 };
 export const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });

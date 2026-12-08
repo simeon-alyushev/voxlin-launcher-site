@@ -1,6 +1,6 @@
 # Voxlin Mobile (Android) — research, architecture, prototype
 
-Status: **research + architecture + a tested shared core**. There is no Android app yet and no promise that every Minecraft version or every phone will work (see "Not verified").
+Status: **early preview app + tested shared core**. `mobile/app` is a Kotlin/Jetpack Compose app that browses Minecraft versions, shows how a version would launch on the device (via the shared core) and searches Modrinth. **It cannot start the game yet** — the Play button is disabled until the Java runtime and graphics layer are integrated (stage 2). The APK is built by GitHub Actions (`.github/workflows/android.yml`; it was not compiled in the authoring environment, which has no Android SDK — check the first run). No promise that every Minecraft version or every phone will work (see "Not verified").
 The code here is separate from the Electron launcher (`launcher/`) and shares nothing with it at build time.
 
 ## 1. What exists today (research, December 2026)
@@ -46,7 +46,7 @@ Takeaways that shape the design:
 ## 3. Plan (sequential stages, each shippable)
 
 1. **Shared core** — version.json → launch plan (done, tested).
-2. **Prototype app** — Compose shell, download vanilla version + assets + libraries, launch a vanilla release through the runtime on one real ARM64 device. Needs: Android SDK, a physical test phone.
+2. **Prototype app** — (shell + version/mod browsing done)  download vanilla version + assets + libraries, launch a vanilla release through the runtime on one real ARM64 device. Needs: Android SDK, a physical test phone.
 3. **Accounts** — Microsoft device-code sign-in, offline mode only for local testing.
 4. **Mods** — Modrinth search/install with dependency checks, Fabric first.
 5. **Controls and performance** — touch layout editor, renderer auto-pick, RAM limits, crash help.

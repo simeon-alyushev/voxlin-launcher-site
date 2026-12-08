@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Voxlin Mobile</string>
+    <string name="tab_home">Главная</string>
+    <string name="tab_versions">Версии</string>
+    <string name="tab_mods">Моды</string>
+    <string name="status_title">Ранний предпросмотр</string>
+    <string name="status_body">Эта сборка умеет показывать версии Minecraft, как версия будет запускаться на этом устройстве, и искать на Modrinth. Для запуска игры нужны среда Java и графический слой — они появятся на следующем этапе, до этого кнопка «Играть» отключена.</string>
+    <string name="device">Это устройство</string>
+    <string name="play_disabled">Играть (пока недоступно)</string>
+    <string name="loading">Загрузка…</string>
+    <string name="error">Ошибка: %1$s</string>
+    <string name="plan_java">Нужна Java %1$d</string>
+    <string name="plan_main">Главный класс: %1$s</string>
+    <string name="plan_libs">Библиотек для этого устройства: %1$d</string>
+    <string name="plan_args">Аргументов: %1$d JVM, %2$d игры</string>
+    <string name="search">Поиск на Modrinth</string>
+    <string name="go">Найти</string>
+    <string name="downloads">%1$s загрузок</string>
+</resources>
