@@ -1,11 +1,12 @@
 name: Build Voxlin
 
-# Сборка установщиков Windows / macOS / Linux и публикация в GitHub Release.
+# Сборка установщиков Windows / macOS / Linux и APK для Android и публикация в ОДИН GitHub Release.
 #
 # Релиз:   1) поднимите version в launcher/package.json (например 2.4.11)
 #          2) git tag v2.4.11 && git push origin v2.4.11
 # Вручную: Actions -> Build Voxlin -> Run workflow (только сборка, без релиза;
 #          файлы будут в Artifacts внутри запуска).
+# Сайт отдаёт файлы из последнего релиза: /download/windows, /download/macos, /download/linux, /download/android.
 on:
   push:
     tags: ['v*', '[0-9]*']       # и v2.5.5, и 2.5.5 (тег без «v» раньше не запускал сборку — в релизе оставался только исходный код)
@@ -98,10 +99,16 @@ jobs:
           path: ${{ matrix.files }}
           if-no-files-found: error
 
+  # Android: тот же тег и та же версия (versionCode считается из version в package.json).
+  # Артефакт voxlin-mobile-apk попадает в общий релиз ниже.
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
   # Релиз создаёт ОДИН отдельный job после всех сборок.
   # Раньше каждая ОС (3 параллельных job) пыталась создать релиз сама -> гонка, дубликаты и ошибки.
   release:
-    needs: build
+    needs: [build, android]
     # always(): публикуем то, что собралось, даже если одна ОС упала или её job отменили/завис
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest

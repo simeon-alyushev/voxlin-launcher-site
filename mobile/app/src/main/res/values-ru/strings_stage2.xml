@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_btn">Скачать файлы игры</string>
+    <string name="download_progress">Загрузка… %1$d%% (%2$d / %3$d МБ)</string>
+    <string name="download_done">Скачано: %1$s</string>
+    <string name="update_title">Доступно обновление: %1$s</string>
+    <string name="update_btn">Скачать новый APK</string>
+</resources>
