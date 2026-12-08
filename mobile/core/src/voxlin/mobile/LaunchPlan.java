@@ -20,7 +20,7 @@ public final class LaunchPlan {
         int java = jv == null ? 8 : ((Double) jv.get("majorVersion")).intValue();
         Map<String, Object> ai = (Map<String, Object>) v.get("assetIndex");
         LaunchPlan plan = new LaunchPlan((String) v.get("mainClass"), ai == null ? (String) v.get("assets") : (String) ai.get("id"), java);
-        for (Object o : (List<Object>) v.getOrDefault("libraries", java.util.Collections.emptyList())) {
+        for (Object o : (List<Object>) v.getOrDefault("libraries", Collections.emptyList())) {
             Map<String, Object> lib = (Map<String, Object>) o;
             if (!allowed((List<Object>) lib.get("rules"), arch, features)) continue;
             Map<String, Object> dl = (Map<String, Object>) lib.get("downloads");

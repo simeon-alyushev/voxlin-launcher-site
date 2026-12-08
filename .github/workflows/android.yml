@@ -1,16 +1,15 @@
 name: Build Voxlin Mobile
 
-# APK для Android. Запуск: тег v* (вместе с настольным релизом — APK добавится к тому же релизу)
-# или вручную: Actions -> Build Voxlin Mobile -> Run workflow (APK будет в Artifacts запуска).
+# APK для Android. Вызывается из build.yml (тег v*): APK попадает в тот же релиз, что и Windows/macOS/Linux.
+# Вручную: Actions -> Build Voxlin Mobile -> Run workflow (APK будет в Artifacts запуска).
 # Ключ подписи (чтобы обновления ставились поверх): секреты ANDROID_KEYSTORE_B64, ANDROID_KS_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS.
 # Без них APK подписан временным debug-ключом: он ставится, но обновление поверх старого потребует удаления.
 on:
-  push:
-    tags: ['v*', '[0-9]*']
+  workflow_call:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   apk:
@@ -19,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check shared core (plain Java tests)
-        run: ./mobile/core/run-tests.sh
+        run: sh mobile/core/run-tests.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,13 +50,9 @@ jobs:
         run: gradle -p mobile assembleDebug --no-daemon --stacktrace
       - name: Rename
         run: cp mobile/app/build/outputs/apk/debug/app-debug.apk "Voxlin-Mobile-${{ steps.ver.outputs.name }}.apk"
+      # Релиз создаёт единый job в build.yml (иначе два workflow одновременно создают один релиз).
       - uses: actions/upload-artifact@v4
         with:
           name: voxlin-mobile-apk
           path: Voxlin-Mobile-*.apk
           if-no-files-found: error
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: Voxlin-Mobile-*.apk
-          fail_on_unmatched_files: true

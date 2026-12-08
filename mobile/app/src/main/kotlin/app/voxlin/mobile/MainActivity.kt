@@ -2,6 +2,8 @@ package app.voxlin.mobile
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,11 +41,17 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import voxlin.mobile.DownloadPlan
 import voxlin.mobile.Json
 import voxlin.mobile.LaunchPlan
+import voxlin.mobile.UpdateCheck
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+
+/** GitHub repository whose Releases hold the installers and the APK (the same ones the site's /download/<os> links point to). */
+private const val RELEASES_REPO = "simeon-alyushev/voxlin-launcher-site"
 
 private val VoxColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFB07CFF), onPrimary = Color(0xFF12082A),
@@ -80,15 +88,36 @@ private fun App(ctx: Context) {
         TabRow(selectedTabIndex = tab) {
             names.forEachIndexed { i, n -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(n) }) }
         }
-        when (tab) { 0 -> Home(ctx); 1 -> Versions(); else -> Mods() }
+        when (tab) { 0 -> Home(ctx); 1 -> Versions(ctx); else -> Mods() }
     }
 }
 
 @Composable
 private fun Home(ctx: Context) {
     val mem = ActivityManager.MemoryInfo().also { (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
+    var upd by remember { mutableStateOf<UpdateCheck.Result?>(null) }
+    // Looks at the latest GitHub Release; offline or no release yet simply shows no banner.
+    LaunchedEffect(Unit) {
+        try {
+            @Suppress("DEPRECATION")
+            val current = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0"
+            upd = withContext(Dispatchers.IO) { UpdateCheck.parse(http("https://api.github.com/repos/$RELEASES_REPO/releases/latest"), current) }
+        } catch (e: Exception) { /* no banner */ }
+    }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("VOXLIN", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        val u = upd
+        if (u != null && u.newer) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.update_title, u.latest), style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = {
+                        val link = u.apkUrl ?: u.pageUrl
+                        if (link != null) ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_btn)) }
+                }
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.status_title), style = MaterialTheme.typography.titleMedium)
@@ -110,11 +139,15 @@ private fun Home(ctx: Context) {
 private data class Ver(val id: String, val url: String)
 
 @Composable
-private fun Versions() {
+private fun Versions(ctx: Context) {
     var list by remember { mutableStateOf<List<Ver>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
     var plan by remember { mutableStateOf<LaunchPlan?>(null) }
+    var versionJson by remember { mutableStateOf<String?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var downloaded by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         try {
@@ -136,18 +169,45 @@ private fun Versions() {
                     Text(stringResource(R.string.plan_main, p.mainClass))
                     Text(stringResource(R.string.plan_libs, p.classpath.size))
                     Text(stringResource(R.string.plan_args, p.jvmArgs.size, p.gameArgs.size))
+                    val pr = progress
+                    if (pr != null && downloading) {
+                        val pct = if (pr.second > 0) (pr.first * 100 / pr.second).toInt() else 0
+                        Text(stringResource(R.string.download_progress, pct, (pr.first / 1048576).toInt(), (pr.second / 1048576).toInt()))
+                    }
+                    val doneId = downloaded
+                    if (doneId != null && doneId == picked) Text(stringResource(R.string.download_done, doneId))
+                    Button(onClick = {
+                        val vj = versionJson
+                        val id = picked
+                        if (vj != null && id != null && !downloading) {
+                            downloading = true; downloaded = null; progress = null; err = null
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        val dp = DownloadPlan.fromVersion(vj, mojangArch(), emptySet())
+                                        Downloader(File(ctx.filesDir, "game")).downloadVersion(dp) { d, t -> progress = Pair(d, t) }
+                                    }
+                                    downloaded = id
+                                } catch (e: Exception) { err = e.message ?: e.toString() } finally { downloading = false }
+                            }
+                        }
+                    }, enabled = !downloading, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.download_btn)) }
                 }
             }
         }
         items(list ?: emptyList()) { v ->
             Text(v.id, Modifier.fillMaxWidth().clickable {
-                picked = v.id; plan = null; err = null
+                if (downloading) return@clickable
+                picked = v.id; plan = null; err = null; versionJson = null; progress = null; downloaded = null
                 scope.launch {
                     try {
-                        plan = withContext(Dispatchers.IO) {
+                        val result = withContext(Dispatchers.IO) {
                             val vars = mapOf("auth_player_name" to "Player", "version_name" to v.id, "game_directory" to "/data/game", "natives_directory" to "/data/natives", "classpath" to "cp")
-                            LaunchPlan.build(http(v.url), vars, mojangArch(), emptySet())
+                            val json = http(v.url)
+                            Pair(json, LaunchPlan.build(json, vars, mojangArch(), emptySet()))
                         }
+                        versionJson = result.first
+                        plan = result.second
                     } catch (e: Exception) { err = e.message ?: e.toString() }
                 }
             }.padding(vertical = 10.dp))
