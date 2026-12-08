@@ -215,7 +215,7 @@ details.faq summary::-webkit-details-marker{display:none}details.faq p{margin:0 
    <div class="card"><div class="ic">⚡</div><h3 data-i="t3"></h3><p data-i="d3"></p></div>
    <div class="card"><div class="ic">🧩</div><h3 data-i="t4"></h3><p data-i="d4"></p></div>
   </div>
-  <div class="dl"><span class="pill" id="os"><a href="/download/windows" data-os="windows">Windows</a><a href="/download/macos" data-os="macos">macOS</a><a href="/download/linux" data-os="linux">Linux</a></span></div>
+  <div class="dl"><span class="pill" id="os"><a href="/download/windows" data-os="windows">Windows</a><a href="/download/macos" data-os="macos">macOS</a><a href="/download/linux" data-os="linux">Linux</a><a href="/download/android" data-os="android" style="display:none">Android</a></span></div>
   <h2 class="sec2" id="features" data-h="fh"></h2><p class="lead" data-h="fl"></p>
   <div class="feat"><div class="card"><div class="ic">🔑</div><h3 data-h="f1t"></h3><p data-h="f1d"></p></div><div class="card"><div class="ic">📚</div><h3 data-h="f2t"></h3><p data-h="f2d"></p></div><div class="card"><div class="ic">🧭</div><h3 data-h="f3t"></h3><p data-h="f3d"></p></div><div class="card"><div class="ic">🛠</div><h3 data-h="f4t"></h3><p data-h="f4d"></p></div><div class="card"><div class="ic">🩹</div><h3 data-h="f5t"></h3><p data-h="f5d"></p></div><div class="card"><div class="ic">💾</div><h3 data-h="f6t"></h3><p data-h="f6d"></p></div><div class="card"><div class="ic">🧩</div><h3 data-h="f7t"></h3><p data-h="f7d"></p></div><div class="card"><div class="ic">🎨</div><h3 data-h="f8t"></h3><p data-h="f8d"></p></div><div class="card"><div class="ic">🐸</div><h3 data-h="f9t"></h3><p data-h="f9d"></p></div><div class="card"><div class="ic">🔋</div><h3 data-h="f10t"></h3><p data-h="f10d"></p></div><div class="card"><div class="ic">🌍</div><h3 data-h="f12t"></h3><p data-h="f12d"></p></div><div class="card"><div class="ic">📦</div><h3 data-h="f13t"></h3><p data-h="f13d"></p></div><div class="card"><div class="ic">🌐</div><h3 data-h="f14t"></h3><p data-h="f14d"></p></div><div class="card"><div class="ic">🧰</div><h3 data-h="f15t"></h3><p data-h="f15d"></p></div></div>
 
@@ -257,6 +257,7 @@ details.faq summary::-webkit-details-marker{display:none}details.faq p{margin:0 
    <div class="card"><div class="ic" style="margin:0 auto 12px">🪟</div><h3>Windows</h3><a class="btn p" href="/download/windows" data-h="gbtn"></a></div>
    <div class="card"><div class="ic" style="margin:0 auto 12px">🍎</div><h3>macOS</h3><a class="btn p" href="/download/macos" data-h="gbtn"></a></div>
    <div class="card"><div class="ic" style="margin:0 auto 12px">🐧</div><h3>Linux</h3><a class="btn p" href="/download/linux" data-h="gbtn"></a></div>
+   <div class="card" id="andc" style="display:none"><div class="ic" style="margin:0 auto 12px">🤖</div><h3>Android</h3><a class="btn p" href="/download/android" data-h="gbtn"></a></div>
   </div>
  </div>
 
@@ -300,7 +301,7 @@ const AC=["#1bd96a","#4f8cff","#f87171"],BN={"#1bd96a":"Modrinth","#4f8cff":"Pri
 const TH0=[["dark","#0f1115"],["light","#f4f6fa"],["glass","linear-gradient(135deg,#4ade80,#7c5cff)"],["amoled","#000"],["midnight","#0a1020"],["forest","#0d1410"],["sand","#f6f1e7"]];
 const TH=[["dark","#0f1115"],["light","#f4f6fa"],["amoled","#000"],["cold","linear-gradient(135deg,#0a1626,#7cc4ff)"],["warm","linear-gradient(135deg,#fff3dc,#ffb347)"],["autumn","linear-gradient(135deg,#1d120b,#e8742c)"],["spring","linear-gradient(135deg,#0b1a1c,#5ec8d8)"]];
 const $=s=>document.querySelector(s),root=document.documentElement;
-const OSN={windows:"Windows",macos:"macOS",linux:"Linux"};
+const OSN={windows:"Windows",macos:"macOS",linux:"Linux",android:"Android"};
 const st={t:"dark",a:"#f87171",l:"en",o:(u=>/Mac/.test(u)&&!/iPhone|iPad/.test(u)?"macos":/Linux/.test(u)&&!/Android/.test(u)?"linux":"windows")(navigator.userAgent)};
 const TX={ru:{retry:"Обновить",pop:"Самые популярные моды",mc:"Версия Minecraft",ld:"Загрузчик",any:"Любая",dl:"Скачать",no:"Не поддерживается",page:"Открыть страницу",none:"Нет файлов",ol:"Открыть в Voxlin",olh:"Лаунчер не открылся? Он не установлен или устарел — скачайте версию 1.5.0 или новее."},en:{retry:"Refresh",pop:"Most popular mods",mc:"Minecraft version",ld:"Loader",any:"Any",dl:"Download",no:"Not supported",page:"Open page",none:"No files",ol:"Open in Voxlin",olh:"Nothing happened? The launcher is not installed or too old — download version 1.5.0 or newer."},pl:{retry:"Odśwież",pop:"Najpopularniejsze mody",mc:"Wersja Minecrafta",ld:"Loader",any:"Dowolna",dl:"Pobierz",no:"Nieobsługiwane",page:"Otwórz stronę",none:"Brak plików",ol:"Otwórz w Voxlin",olh:"Nic się nie stało? Launcher nie jest zainstalowany lub jest za stary — pobierz wersję 1.5.0 lub nowszą."},uk:{retry:"Оновити",pop:"Найпопулярніші моди",mc:"Версія Minecraft",ld:"Завантажувач",any:"Будь-яка",dl:"Завантажити",no:"Не підтримується",page:"Відкрити сторінку",none:"Немає файлів",ol:"Відкрити в Voxlin",olh:"Нічого не сталося? Лаунчер не встановлено або застарів — завантажте версію 1.5.0 або новішу."}};
 const tx=k=>(TX[st.l]||TX.en)[k]||TX.en[k];
@@ -315,6 +316,8 @@ uk:{mst:"Вхід через Microsoft",msa:"Відкрийте сторінку
 const el=k=>(EL[st.l]||EL.en)[k]||EL.en[k];
 function elApply(){document.querySelectorAll("[data-e]").forEach(e=>e.textContent=el(e.dataset.e));document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=el(e.dataset.ph))}
 function osSet(o){st.o=o;sv();document.querySelectorAll("#os a").forEach(a=>a.classList.toggle("on",a.dataset.os===o));const b=$("#dlb");b.href="/download/"+o;b.textContent=((L[st.l]||L.en).dl)+" · "+OSN[o]}
+// Android: кнопка появляется, только если в релизах уже есть APK (иначе она вела бы в пустоту)
+fetch("/api/android").then(r=>r.json()).then(d=>{if(!d||!d.available)return;document.querySelectorAll('[data-os="android"]').forEach(a=>a.style.display="");const c=document.getElementById("andc");if(c)c.style.display="";if(/Android/.test(navigator.userAgent))osSet("android")}).catch(()=>{});
 function h2x(h){const s=.85,l=.58,a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0")};return"#"+f(0)+f(8)+f(4)}
 /* ---- анимации фона ---- */
 const fx=$("#fx"),cx=fx.getContext("2d");let P=[],W=0,H=0,raf=0,T=0,mode="";

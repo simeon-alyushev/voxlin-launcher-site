@@ -104,6 +104,7 @@ Captured from the real launcher interface (the preview build with sample data, n
 ## Requirements
 
 - Windows 10/11 (installer `.exe`), macOS (`.dmg`) or Linux (`.AppImage`).
+- Android (`.apk`, early preview, cannot launch the game yet): see [`mobile/`](mobile/README.md).
 - A Minecraft: Java Edition license on a Microsoft account (required to play).
 - Internet access for the first launch (versions, libraries, assets and Java are downloaded on demand).
 - Java: you do **not** need to install it. Voxlin downloads the Java runtime that the chosen Minecraft version asks for (taken from the game's `version.json`).

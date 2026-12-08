@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Voxlin Mobile</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_versions">Versions</string>
+    <string name="tab_mods">Mods</string>
+    <string name="status_title">Early preview</string>
+    <string name="status_body">This build can browse Minecraft versions, show how a version would be launched on this device, and search Modrinth. Starting the game needs the Java runtime and graphics layer, which come in the next stage — the Play button is disabled until then.</string>
+    <string name="device">This device</string>
+    <string name="play_disabled">Play (not available yet)</string>
+    <string name="loading">Loading…</string>
+    <string name="error">Error: %1$s</string>
+    <string name="plan_java">Needs Java %1$d</string>
+    <string name="plan_main">Main class: %1$s</string>
+    <string name="plan_libs">Libraries for this device: %1$d</string>
+    <string name="plan_args">Arguments: %1$d JVM, %2$d game</string>
+    <string name="search">Search Modrinth</string>
+    <string name="go">Search</string>
+    <string name="downloads">%1$s downloads</string>
+</resources>

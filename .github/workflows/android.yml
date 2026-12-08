@@ -1,0 +1,63 @@
+name: Build Voxlin Mobile
+
+# APK для Android. Запуск: тег v* (вместе с настольным релизом — APK добавится к тому же релизу)
+# или вручную: Actions -> Build Voxlin Mobile -> Run workflow (APK будет в Artifacts запуска).
+# Ключ подписи (чтобы обновления ставились поверх): секреты ANDROID_KEYSTORE_B64, ANDROID_KS_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS.
+# Без них APK подписан временным debug-ключом: он ставится, но обновление поверх старого потребует удаления.
+on:
+  push:
+    tags: ['v*', '[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shared core (plain Java tests)
+        run: ./mobile/core/run-tests.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Version
+        id: ver
+        run: |
+          V=$(node -p "require('./launcher/package.json').version")
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "VOX_VNAME=$V" >> "$GITHUB_ENV"
+          echo "VOX_VCODE=$(( $(echo "$V" | awk -F. '{print $1*10000+$2*100+$3}') ))" >> "$GITHUB_ENV"
+      - name: Signing key (optional)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/vox.jks"
+            echo "VOX_KEYSTORE=$RUNNER_TEMP/vox.jks" >> "$GITHUB_ENV"
+            echo "VOX_KS_PASS=${{ secrets.ANDROID_KS_PASS }}" >> "$GITHUB_ENV"
+            echo "VOX_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "VOX_KEY_PASS=${{ secrets.ANDROID_KEY_PASS }}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Нет ключа подписи: APK подписан временным debug-ключом"
+          fi
+      - name: Build APK
+        run: gradle -p mobile assembleDebug --no-daemon --stacktrace
+      - name: Rename
+        run: cp mobile/app/build/outputs/apk/debug/app-debug.apk "Voxlin-Mobile-${{ steps.ver.outputs.name }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxlin-mobile-apk
+          path: Voxlin-Mobile-*.apk
+          if-no-files-found: error
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: Voxlin-Mobile-*.apk
+          fail_on_unmatched_files: true
