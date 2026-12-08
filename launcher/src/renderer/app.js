@@ -107,9 +107,9 @@ function applyTheme(o = {}) {
 /* ---------- стиль интерфейса: «новый» / «старый» / «упрощённый» ---------- */
 // Набор значений для эффектов. Отдельные переключатели в настройках после выбора стиля по-прежнему можно менять.
 const UI_STYLES = {
-  new: { anims: true, fxFloat: true, fxBg: true, fxGlow: true, fxCube: true, fxWx: true, fxGlitch: true, fxIntro: true },
-  classic: { anims: true, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxWx: false, fxGlitch: false, fxIntro: false },
-  lite: { anims: false, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxWx: false, fxGlitch: false, fxIntro: false }
+  new: { anims: true, fxFloat: true, fxBg: true, fxGlow: true, fxCube: true, fxRift: true, fxWx: true, fxGlitch: true, fxIntro: true },
+  classic: { anims: true, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxRift: false, fxWx: false, fxGlitch: false, fxIntro: false },
+  lite: { anims: false, fxFloat: false, fxBg: false, fxGlow: false, fxCube: false, fxRift: false, fxWx: false, fxGlitch: false, fxIntro: false }
 };
 const uiStyle = () => S.settings.uiStyle || 'new';
 function setStyle(k) { if (!UI_STYLES[k]) return; setS({ uiStyle: k, ...UI_STYLES[k] }); }
@@ -162,11 +162,11 @@ function renderRail() {
   <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}<span class="nl">${esc(a ? a.name : t('accounts'))}</span></button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }
-function go(view, id) {
+function go(view, id, back) {
   const from = S.view; S.view = view; if (id !== undefined) S.instId = id;
   renderRail();                                                      // подсветка вкладки — сразу, содержимое — в момент «взрыва» куба
   const swap = () => { renderView(); $('#view').scrollTop = 0; };
-  if (view !== from) VoxFX.navigate(swap); else swap();
+  if (view !== from) (back && VoxFX.rift ? VoxFX.rift(swap) : VoxFX.navigate(swap)); else swap();
 }
 function loadHead(a) {
   if (!a || (a.p !== 'ms' && a.p !== 'ely') || S.heads[a.id] !== undefined) return; S.heads[a.id] = '';
@@ -459,7 +459,7 @@ function viewSettings() {
    ${adv() ? `<label class="lab">${esc(t('discordId'))}</label><input id="gdi" style="width:100%" placeholder="1234567890123456789" value="${esc(s.discordClientId || '')}">` : ''}</div>
   <h2 id="sx-ui">${esc(t('secUi'))}</h2><div class="card">
    <div class="setrow"><div class="grow"><b>${esc(t('fxTitle'))}</b><small>${esc(t('fxTitleD'))}</small></div></div>
-   ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxWx'], ['fxGlitch'], ['fxIntro']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
+   ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxRift'], ['fxWx'], ['fxGlitch'], ['fxIntro']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
    <div class="setrow"><div class="grow">${esc(t('voxPack'))}<small>${esc(t('voxPackD'))}</small></div><button class="sw ${s.voxPack !== false ? 'on' : ''}" data-tgf="voxPack"></button></div>
    <div class="setrow"><div class="grow">${esc(t('uiScale'))}</div><input type="range" id="gus" min="80" max="130" step="5" value="${s.uiScale || 100}"><b id="gusv" style="width:48px;text-align:right">${s.uiScale || 100}%</b></div>
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
@@ -1202,7 +1202,7 @@ document.addEventListener('click', async e => {
   if ((b = q('[data-copy]'))) { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('shareCopy') + ' ✓', 'ok'); } catch (_) {} return; }
   if ((b = q('[data-bicon]'))) return run(async () => { if (await api('build:setIcon', b.dataset.bicon)) { S.builds = null; S.builds = await api('build:list'); buildModal(b.dataset.bicon); if (S.view === 'builds') viewBuilds(); } });
   if ((b = q('[data-biconclr]'))) return run(async () => { await api('build:clearIcon', b.dataset.biconclr); S.builds = await api('build:list'); buildModal(b.dataset.biconclr); if (S.view === 'builds') viewBuilds(); });
-  if ((b = q('[data-go]'))) return go(b.dataset.go);
+  if ((b = q('[data-go]'))) return go(b.dataset.go, undefined, b.classList.contains('back'));
   if ((b = q('[data-build]'))) return buildModal(b.dataset.build);
   if ((b = q('[data-opensa]'))) { closeModal(); S.tab = 'mods'; return go('inst', b.dataset.opensa); }
   if (q('[data-site]')) return api('shell:site');
