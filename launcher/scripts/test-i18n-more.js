@@ -12,5 +12,5 @@ for (const c of Object.keys(MORE)) {
   const had = extra.filter(k => orig[c][k] !== undefined && orig[c][k] !== en[k]); ok(had.every(k => L[c].t[k] === orig[c][k]), c + ': ' + had.length + ' прежних переводов не затёрто');
 }
 ok(extra.every(k => L.ru.t[k] === orig.ru[k]) && KEYS.every(k => L.pl.t[k] === orig.pl[k]), 'ru и базовые ключи не тронуты');
-ok(['ru', 'ja', 'zh', 'ko'].every(c => !MORE[c]), 'остальные языки — в следующих порциях');
+ok(!MORE.ru && !MORE.en && Object.keys(L).filter(c => c !== 'ru' && c !== 'en').every(c => MORE[c]), 'все языки, кроме ru и en, дополнены (' + Object.keys(MORE).length + ')');
 console.log('i18n-more: ok (' + n + ')');
