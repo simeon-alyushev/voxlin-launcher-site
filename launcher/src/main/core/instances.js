@@ -214,10 +214,12 @@ class Instances {
     } catch (_) { return ''; }
   }
   async handleCrash(id, log, since) {
-    const problems = Crash.analyze(log + '\n' + this.latestCrashReport(id, since));
+    const text = log + '\n' + this.latestCrashReport(id, since), problems = Crash.analyze(text);
     const info = { id, problems, fixed: [], failed: [], auto: this.store.settings.autoFix !== false };
     // Даже если причина в логе не найдена, моды сверяются с версией игры (не та версия Minecraft — частая причина вылета)
     if (info.auto) Object.assign(info, await this.fixProblems(id, problems));
+    // Мод, в чьём коде упала игра: предлагаем его предыдущую версию (ничего не меняется без согласия пользователя)
+    try { info.rollback = await this.rollbackSuggest(id, text); } catch (_) { info.rollback = { cause: 'unknown', items: [] }; }
     this.emit('crash', info); return info;
   }
   // карта modId -> файлы в папке mods
@@ -1088,4 +1090,5 @@ require('./smart')(Instances);
 require('./modmgr')(Instances);
 require('./updates')(Instances);
 require('./recovery')(Instances);
+require('./rollback')(Instances);
 module.exports = { Instances, OPT_MODS, AIKAR };

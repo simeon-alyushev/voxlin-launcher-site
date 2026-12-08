@@ -843,6 +843,13 @@ async function versionModal(file, all) {
   $('#va').onclick = () => versionModal(file, !all);
   $$('[data-setv]').forEach(b => b.onclick = async () => { if (b.dataset.setv === r.current) return closeModal(); closeModal(); await run(async () => { await api('inst:setModVersion', { id: i.id, kind: S.tab === 'mods' ? 'mod' : S.tab, file, version: b.dataset.setv }); toast(t('versionSet'), 'ok'); renderTab(); }); });
 }
+// Мод, в чьём коде упала игра: предложение предыдущей версии. Ничего не ставится без нажатия кнопки и подтверждения.
+function rollbackHtml(d) {
+  const items = (d.rollback && d.rollback.items) || []; if (!items.length) return '';
+  return `<label class="lab">${esc(t('rbT'))}</label>` + items.map(x => `<div class="card" style="padding:10px;margin:6px 0"><b>${esc(x.title)}</b> ${esc(x.installed)}<div class="sm mu">${esc(t('rbWhy'))}. ${esc(t(x.evidence.strong ? 'rbStrong' : 'rbWeak'))}</div>`
+    + (x.options.length ? `<div class="sm" style="margin-top:6px">${esc(t('rbOpt'))}:</div>` + x.options.map(o => `<div class="row sm" style="padding:3px 0"><b>${esc(o.number)}</b><span class="mu">${esc(o.type)} · ${esc(String(o.date || '').slice(0, 10))}</span><button class="btn p" data-rollback="${esc(d.id)}|${esc(x.file)}|${esc(o.id)}">${esc(t('rbBtn'))}</button></div>`).join('')
+      : `<div class="sm mu" style="margin-top:6px">${esc(t({ 'no-older': 'rbNoOlder', 'not-modrinth': 'rbManual', offline: 'rbOffline', 'unknown-current': 'rbManual' }[x.note] || 'rbNoOlder'))}</div>`) + '</div>').join('');
+}
 function crashModal(d) {
   const i = inst(d.id) || { name: '' };
   const ttl = x => x.title || x.id;
@@ -850,7 +857,8 @@ function crashModal(d) {
   modal(`<h2>⚠ ${esc(t('crashT'))} — ${esc(i.name)}</h2>
   ${d.fixed.length ? `<label class="lab" style="margin-top:0">✓ ${esc(t('crashFixed'))}</label>${d.fixed.map(x => `<div class="row sm" style="padding:3px 0">${ic('check')}${x.action === 'memory' ? '' : `<b>${esc(ttl(x))}</b> — `}${esc(act(x))}</div>`).join('')}` : ''}
   ${d.failed.length ? `<label class="lab">${esc(t('crashNoFix'))}</label>${d.failed.map(x => `<div class="row sm mu" style="padding:3px 0">✕ ${esc(x.id)}${x.type ? ' (' + esc(x.type) + ')' : ''}${repairErr(x.error) ? ' — ' + esc(repairErr(x.error)) : ''}</div>`).join('')}` : ''}
-  ${!d.problems.length ? `<p class="mu">${esc(t('crashNone'))}</p>` : ''}
+  ${rollbackHtml(d)}
+  ${!d.problems.length && !(d.rollback && d.rollback.items.length) ? `<p class="mu">${esc(t('rbNone'))}</p>` : ''}
   <div class="foot"><button class="btn" data-close>${esc(t('cancel'))}</button>${d.fixed.length ? `<button class="btn p" data-fixplay="${esc(d.id)}">${ic('play')}${esc(t('fixAgain'))}</button>` : ''}</div>`);
 }
 async function updateLauncher() {
@@ -1242,6 +1250,12 @@ document.addEventListener('click', async e => {
   if ((b = q('[data-mf]'))) { window.SAMods.setFilter(b.dataset.mf); return renderTab(); }
   if ((b = q('[data-ver]'))) return versionModal(b.dataset.ver);
   if (q('[data-launcher-upd]')) return updateLauncher();
+  if ((b = q('[data-rollback]'))) {
+    const [rid, file, ver] = b.dataset.rollback.split('|');
+    if (!confirm(t('rbAsk'))) return;
+    b.disabled = true;
+    return run(async () => { const r = await api('crash:rollback', { id: rid, file, version: ver }); toast(`${t('rbDone')}: ${r.title} ${r.from.version} → ${r.to.version}`, 'ok'); closeModal(); });
+  }
   if ((b = q('[data-fixplay]'))) { closeModal(); return run(async () => { await api('inst:play', b.dataset.fixplay); }); }
   if ((b = q('[data-fx]'))) { const k = b.dataset.fx, v = S.settings[k] === false; b.classList.toggle('on', v); return setS({ [k]: v }); }
   if ((b = q('[data-tgf]'))) { const k = b.dataset.tgf, v = k === 'wxEvents' ? S.settings[k] === false : !S.settings[k]; b.classList.toggle('on', v); if (k === 'wxEvents') SAWeather.setEvents(v); return setS({ [k]: v }); }

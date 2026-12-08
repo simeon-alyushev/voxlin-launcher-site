@@ -214,6 +214,7 @@ const handlers = {
   'inst:repair': id => inst.smartRepair(id),
   'inst:repairInstance': id => inst.repairInstance(id),
   'inst:repairVerified': async id => { const task = 'rverify:' + id; try { return await inst.repairVerified(id, { onStep: s => inst.emit('progress', { task, label: s.key + (s.round ? ' ' + s.round : ''), pct: 0.2 + 0.2 * (s.round || 0) }) }); } finally { inst.done(task); } },
+  'crash:rollback': ({ id, file, version }) => inst.rollbackApply(String(id), String(file), String(version)),
   'inst:undoRepair': ({ id, time }) => inst.undoRepair(id, time),
   'inst:repairAll': async () => { try { return await inst.repairAll(p => inst.emit('progress', { task: 'repairall', label: `${p.name} (${p.index + 1}/${p.total})`, pct: p.index / Math.max(1, p.total) })); } finally { inst.done('repairall'); } },
   'inst:checkAll': () => inst.checkAll(),
