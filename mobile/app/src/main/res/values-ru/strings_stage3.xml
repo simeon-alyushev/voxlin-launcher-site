@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_discover">Обзор</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="type_mod">Моды</string>
+    <string name="type_modpack">Сборки</string>
+    <string name="type_resourcepack">Ресурспаки</string>
+    <string name="type_shader">Шейдеры</string>
+    <string name="by_author">автор: %1$s</string>
+    <string name="accent">Цвет акцента</string>
+    <string name="about">О приложении</string>
+    <string name="link_site">Сайт</string>
+</resources>

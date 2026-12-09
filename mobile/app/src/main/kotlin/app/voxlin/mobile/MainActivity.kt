@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -53,19 +51,18 @@ import java.net.URLEncoder
 /** GitHub repository whose Releases hold the installers and the APK (the same ones the site's /download/<os> links point to). */
 private const val RELEASES_REPO = "simeon-alyushev/voxlin-launcher-site"
 
-private val VoxColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFFB07CFF), onPrimary = Color(0xFF12082A),
-    background = Color(0xFF0B0716), surface = Color(0xFF150E27), onSurface = Color(0xFFEDE6FF), onBackground = Color(0xFFEDE6FF)
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = VoxColors) { Surface(Modifier.fillMaxSize()) { App(this) } } }
+        val prefs = getSharedPreferences("vox", Context.MODE_PRIVATE)
+        setContent {
+            var accent by remember { mutableStateOf(Color(prefs.getInt("accent", Vox.DefaultAccent.toArgb()))) }
+            VoxTheme(accent) { App(this, accent) { accent = it; prefs.edit().putInt("accent", it.toArgb()).apply() } }
+        }
     }
 }
 
-private fun http(url: String): String {
+internal fun http(url: String): String {
     val c = URL(url).openConnection() as HttpURLConnection
     c.connectTimeout = 10000; c.readTimeout = 20000
     c.setRequestProperty("User-Agent", "Voxlin-Mobile/0.1")
@@ -81,14 +78,14 @@ private fun mojangArch(): String = when (Build.SUPPORTED_ABIS.firstOrNull()) {
 }
 
 @Composable
-private fun App(ctx: Context) {
+private fun App(ctx: Context, accent: Color, onAccent: (Color) -> Unit) {
     var tab by remember { mutableStateOf(0) }
-    val names = listOf(stringResource(R.string.tab_home), stringResource(R.string.tab_versions), stringResource(R.string.tab_mods))
-    Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
-        TabRow(selectedTabIndex = tab) {
-            names.forEachIndexed { i, n -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(n) }) }
+    val names = listOf(stringResource(R.string.tab_home), stringResource(R.string.tab_versions), stringResource(R.string.tab_discover), stringResource(R.string.tab_settings))
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Box(Modifier.weight(1f)) {
+            when (tab) { 0 -> Home(ctx); 1 -> Versions(ctx); 2 -> Discover(ctx); else -> SettingsScreen(ctx, accent, onAccent) }
         }
-        when (tab) { 0 -> Home(ctx); 1 -> Versions(ctx); else -> Mods() }
+        VoxNav(names, tab) { tab = it }
     }
 }
 
@@ -105,10 +102,10 @@ private fun Home(ctx: Context) {
         } catch (e: Exception) { /* no banner */ }
     }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("VOXLIN", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        Text("VOXLIN", style = MaterialTheme.typography.headlineMedium, color = Vox.Tx, letterSpacing = 4.sp)
         val u = upd
         if (u != null && u.newer) {
-            Card(Modifier.fillMaxWidth()) {
+            VoxCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.update_title, u.latest), style = MaterialTheme.typography.titleMedium)
                     Button(onClick = {
@@ -118,13 +115,13 @@ private fun Home(ctx: Context) {
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
+        VoxCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.status_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.status_body))
             }
         }
-        Card(Modifier.fillMaxWidth()) {
+        VoxCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.device), style = MaterialTheme.typography.titleMedium)
                 Text("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
@@ -162,7 +159,7 @@ private fun Versions(ctx: Context) {
         else if (list == null) item { Text(stringResource(R.string.loading)) }
         val p = plan
         if (p != null) item {
-            Card(Modifier.fillMaxWidth()) {
+            VoxCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(picked ?: "", style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.plan_java, p.javaMajor))
@@ -211,48 +208,6 @@ private fun Versions(ctx: Context) {
                     } catch (e: Exception) { err = e.message ?: e.toString() }
                 }
             }.padding(vertical = 10.dp))
-        }
-    }
-}
-
-private data class Hit(val title: String, val desc: String, val downloads: Long)
-
-@Composable
-private fun Mods() {
-    var q by remember { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<Hit>>(emptyList()) }
-    var busy by remember { mutableStateOf(false) }
-    var err by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    fun search() {
-        busy = true; err = null
-        scope.launch {
-            try {
-                hits = withContext(Dispatchers.IO) {
-                    val facets = URLEncoder.encode("[[\"project_type:mod\"]]", "UTF-8")
-                    val m = Json.parse(http("https://api.modrinth.com/v2/search?limit=20&query=" + URLEncoder.encode(q, "UTF-8") + "&facets=" + facets)) as Map<*, *>
-                    (m["hits"] as List<*>).map { it as Map<*, *> }.map { Hit(it["title"] as String, (it["description"] ?: "") as String, ((it["downloads"] ?: 0.0) as Double).toLong()) }
-                }
-            } catch (e: Exception) { err = e.message ?: e.toString() } finally { busy = false }
-        }
-    }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(q, { q = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.search)) }, singleLine = true)
-            Button(onClick = { search() }, enabled = !busy) { Text(stringResource(R.string.go)) }
-        }
-        if (busy) Text(stringResource(R.string.loading))
-        if (err != null) Text(stringResource(R.string.error, err!!))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(hits) { h ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(h.title, style = MaterialTheme.typography.titleMedium)
-                        Text(h.desc, style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(R.string.downloads, h.downloads.toString()), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
         }
     }
 }
