@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Applies the Voxlin identity to a checkout of Amethyst-Android (LGPL-3.0). Usage: rebrand.py <engine-dir> <voxlin-icon.png>
+Everything is a plain text/asset substitution that is published here (LGPL: modifications must be available).
+It fails loudly if an expected anchor is missing, so an upstream change never produces a half-branded build."""
+import re, sys, pathlib
+from PIL import Image
+
+root = pathlib.Path(sys.argv[1]); icon = pathlib.Path(sys.argv[2])
+app = root / "app_pojavlauncher"; res = app / "src/main/res"
+
+def sub(path, pattern, repl, count=None, flags=0):
+    t = path.read_text(encoding="utf-8"); n, k = re.subn(pattern, repl, t, flags=flags)
+    if k == 0 or (count is not None and k != count): sys.exit(f"rebrand: anchor not found/changed ({k} hits) in {path}: {pattern}")
+    path.write_text(n, encoding="utf-8")
+
+# 1. package id and authorities (so it installs next to Amethyst/Pojav) — all references live in build.gradle only
+sub(app / "build.gradle", r"org\.angelauramc\.amethyst", "app.voxlin.mobile")
+# 2. visible name
+sub(app / "build.gradle", r'"Amethyst \(Debug\)"', '"Voxlin Mobile (Debug)"', 2)
+sub(res / "values/strings.xml", r'(name="app_name" translatable="false">)Amethyst<', r"\1Voxlin Mobile<", 1)
+sub(res / "values/strings.xml", r'(name="app_short_name" translatable="false">)Amethyst<', r"\1Voxlin<", 1)
+# 3. colours from the desktop launcher (voxlin.css): --bg #040208, card, accent purple
+c = res / "values/colors.xml"
+sub(c, r'(name="minebutton_color">)#[0-9a-fA-F]{6,8}', r"\1#9B5CFF", 1)
+sub(c, r'(name="background_app">)#[0-9a-fA-F]{6,8}', r"\1#040208", 1)
+sub(c, r'(name="background_overlay">)#[0-9a-fA-F]{6,8}', r"\1#2A1B45", 1)
+sub(c, r'(name="background_status_bar">)#[0-9a-fA-F]{6,8}', r"\1#0A0412", 1)
+sub(c, r'(name="background_bottom_bar">)#[0-9a-fA-F]{6,8}', r"\1#0A0412", 1)
+sub(c, r'(name="secondary_text">)#[0-9a-fA-F]{6,8}', r"\1#A99BC9", 1)
+# 4. icon: Voxlin logo on the dark background (adaptive icon foreground keeps the safe zone: logo at 66%)
+sizes = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+logo = Image.open(icon).convert("RGBA")
+for d, s in sizes.items():
+    out = res / f"mipmap-{d}"
+    fg = Image.new("RGBA", (s, s), (0, 0, 0, 0)); k = int(s * 0.66); l = logo.resize((k, k), Image.LANCZOS); fg.paste(l, ((s - k) // 2, (s - k) // 2), l)
+    bg = Image.new("RGBA", (s, s), (4, 2, 8, 255))
+    full = bg.copy(); full.alpha_composite(fg)
+    p = int(s * 0.5625)  # legacy launcher icons are 48dp = 108dp * 0.444 ; use the full composite scaled to 48dp-based size
+    legacy = full.resize((int(s * 48 / 108),) * 2, Image.LANCZOS)
+    for f, im in (("ic_launcher_foreground.webp", fg), ("ic_launcher_background.webp", bg), ("ic_launcher.webp", legacy), ("ic_launcher_round.webp", legacy)):
+        if (out / f).exists(): im.save(out / f, "WEBP", lossless=True)
+print("rebrand: ok")

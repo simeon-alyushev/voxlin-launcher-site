@@ -1,13 +1,13 @@
-# Manual check: does the Pojav-family runtime (Amethyst-Android, LGPL-3.0) build in CI?
-# This is stage 2 of mobile/README.md. Run it from Actions -> "Android engine probe" -> Run workflow,
-# then send the log of any failing step. Nothing here is released or published.
-name: Android engine probe
+# Voxlin Mobile with a game engine: Amethyst-Android (LGPL-3.0, pinned commit) + the Voxlin identity from mobile/engine/rebrand.py.
+# Manual run: Actions -> "Android engine" -> Run workflow. The APK appears under "Artifacts" of the run (nothing is published).
+# The same rebrand script and all modifications live in this repository, as the LGPL requires.
+name: Android engine
 on:
   workflow_dispatch:
     inputs:
-      ref: { description: "Amethyst-Android branch/tag/commit", default: "v3_openjdk" }
+      ref: { description: "Amethyst-Android commit/branch", default: "9423d6054115767b56de7ed0b83ed18fc1eba3c2" }
 jobs:
-  probe:
+  engine:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -15,19 +15,22 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
-      - name: Clone engine (pinned by input)
+      - name: Clone engine
         run: |
           git clone --recursive https://github.com/AngelAuraMC/Amethyst-Android engine
-          cd engine && git checkout "${{ inputs.ref }}" && git submodule update --init --recursive && git rev-parse HEAD | tee ../engine-commit.txt
-      - name: Build engine APK
+          cd engine && git checkout "${{ inputs.ref }}" && git submodule update --init --recursive && git rev-parse HEAD
+      - name: Apply Voxlin identity
+        run: pip install pillow && python3 mobile/engine/rebrand.py engine launcher/build/icon.png
+      - name: Build (3 attempts: Maven Central sometimes answers 429)
         working-directory: engine
         run: |
           sh scripts/languagelist_updater.sh || true
-          ./gradlew :app_pojavlauncher:assembleDebug --no-daemon --stacktrace
-      - name: Report what the engine contains
+          for i in 1 2 3; do ./gradlew :app_pojavlauncher:assembleDebug --no-daemon --stacktrace && ok=1 && break; echo "attempt $i failed, waiting"; sleep $((i*60)); done
+          [ "$ok" = 1 ]
+      - name: What is inside
         working-directory: engine
         run: |
-          APK=$(ls app_pojavlauncher/build/outputs/apk/debug/*.apk | head -1); echo "APK: $APK ($(du -h "$APK" | cut -f1))"
-          unzip -l "$APK" | grep -E "lib/arm64-v8a|assets/components|runtimes" | head -40
+          APK=$(ls app_pojavlauncher/build/outputs/apk/debug/*.apk | head -1); cp "$APK" ../Voxlin-Mobile-engine.apk
+          echo "$(du -h ../Voxlin-Mobile-engine.apk | cut -f1)"; unzip -l ../Voxlin-Mobile-engine.apk | grep -E "lib/arm64-v8a|assets/components" | head -30
       - uses: actions/upload-artifact@v4
-        with: { name: engine-apk-and-commit, path: "engine/app_pojavlauncher/build/outputs/apk/debug/*.apk\nengine-commit.txt" }
+        with: { name: Voxlin-Mobile-engine, path: Voxlin-Mobile-engine.apk }
