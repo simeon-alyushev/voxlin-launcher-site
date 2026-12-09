@@ -91,6 +91,22 @@ sub(frag, r"(    private void setupNotificationRequestPreference\(\) \{)", """  
 \\1""", 1)
 print("rebrand: preset ok")
 
+# 7. Auto Fix: after a crash the exit dialog names the mod found in the log and can disable it (reversible)
+vm = (java / "../../../voxlin/mobile").resolve(); vm.mkdir(parents=True, exist_ok=True)
+shutil.copy(pathlib.Path(__file__).parent.parent / "core/src/voxlin/mobile/CrashBlame.java", vm / "CrashBlame.java")
+shutil.copy(ov / "net/kdt/pojavlaunch/VoxlinAutoFix.java", java / "VoxlinAutoFix.java")
+NL = "System.lineSeparator()"   # no backslash escapes anywhere in this replacement
+dialog = (
+    "final voxlin.mobile.CrashBlame.Suspect suspect = code == 0 ? null : VoxlinAutoFix.find();\n"
+    "        AlertDialog.Builder b = new AlertDialog.Builder(this)\n"
+    "                .setMessage(getString(message,code) + (suspect == null ? \"\" : " + NL + " + " + NL + " + \"Auto Fix: the crash points at the mod \" + suspect.file + (suspect.strong ? \" (strong evidence)\" : \" (weak evidence)\") + \".\" + " + NL + " + \"Error: \" + suspect.error))\n"
+    "                .setPositiveButton(R.string.main_share_logs, (dialog, which) -> shareLog(this));\n"
+    "        if (suspect != null) b.setNeutralButton(\"Disable \" + suspect.file, (dialog, which) -> android.widget.Toast.makeText(this, VoxlinAutoFix.disable(suspect) ? \"Disabled (renamed to .jar.disabled, nothing deleted)\" : \"Could not disable the mod\", android.widget.Toast.LENGTH_LONG).show());\n"
+    "        b")
+ex = java / "ExitActivity.java"
+sub(ex, r"new AlertDialog\.Builder\(this\)\n\s*\.setMessage\(getString\(message,code\)\)\n\s*\.setPositiveButton\(R\.string\.main_share_logs, \(dialog, which\) -> shareLog\(this\)\)", lambda m: dialog, 1)
+print("rebrand: autofix ok")
+
 # guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
 for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
     if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")
