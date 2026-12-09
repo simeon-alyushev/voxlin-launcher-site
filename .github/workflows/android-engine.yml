@@ -21,7 +21,7 @@ jobs:
           cd engine && git checkout "${{ inputs.ref }}" && git submodule update --init --recursive && git rev-parse HEAD
       - name: Apply Voxlin identity
         run: pip install pillow && python3 mobile/engine/rebrand.py engine launcher/build/icon.png
-      - name: Build (3 attempts: Maven Central sometimes answers 429)
+      - name: "Build (3 attempts, Maven Central sometimes answers 429)"
         working-directory: engine
         run: |
           sh scripts/languagelist_updater.sh || true
