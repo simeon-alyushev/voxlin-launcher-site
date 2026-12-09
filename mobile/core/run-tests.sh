@@ -5,3 +5,4 @@ javac -d "$out" src/voxlin/mobile/*.java test/*.java
 java -ea -cp "$out" LaunchPlanTest
 java -ea -cp "$out" DownloadPlanTest
 java -ea -cp "$out" UpdateCheckTest
+java -ea -cp "$out" TouchControlsTest
