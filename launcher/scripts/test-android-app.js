@@ -19,6 +19,12 @@ ok(/android:name="\.MainActivity"/.test(rd('mobile/app/src/main/AndroidManifest.
 ok(/applicationId = "app\.voxlin\.mobile"/.test(rd('mobile/app/build.gradle.kts')) && /\.\.\/core\/src/.test(rd('mobile/app/build.gradle.kts')), 'gradle: id и общее ядро');
 // ядро не использует API новее minSdk 26 (List.of/Map.of/Set.of — только с API 30)
 for (const f of ['Json', 'LaunchPlan']) ok(!/\b(List|Map|Set)\.of\(/.test(rd('mobile/core/src/voxlin/mobile/' + f + '.java')), f + ': есть List/Map/Set.of — упадёт на Android <11');
+// тема Voxlin перенесена с десктопа (цвета и квадратные углы), CurseForge — через общий API сайта, как в десктопе
+const theme = rd('mobile/app/src/main/kotlin/app/voxlin/mobile/Theme.kt'), css = rd('launcher/src/renderer/voxlin.css'), hex = h => h.replace('#', '').toUpperCase();
+ok(css.includes('--bg:#040208') && theme.includes('0xFF040208'), 'фон как в десктопе'); ok(css.includes('--tx:#ece6ff') && theme.includes('0xFFECE6FF'), 'цвет текста как в десктопе'); ok(css.includes('--r:0px') && /Shapes\(RectangleShape/.test(theme), 'квадратные углы');
+ok(/\/api\/search\?src=\$src&type=\$type/.test(ktAll) && /"curseforge"/.test(ktAll) && /"modrinth"/.test(ktAll), 'Discover: Modrinth и CurseForge через API сайта');
+ok(!/curseforge\.com\/v1|x-api-key/i.test(ktAll), 'ключа CurseForge в приложении нет');
+for (const f of fs.readdirSync(path.join(root, 'mobile/app/src/main/kotlin/app/voxlin/mobile'))) { const t = rd('mobile/app/src/main/kotlin/app/voxlin/mobile/' + f).replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/\/\/.*/g, ''); for (const [a, b] of ['{}', '()', '[]']) ok(t.split(a).length === t.split(b).length, f + ': скобки ' + a + b + ' не сбалансированы'); }
 const wf = rd('.github/workflows/android.yml'), bw = rd('.github/workflows/build.yml'); ok(/assembleDebug/.test(wf) && /workflow_call/.test(wf) && /run-tests\.sh/.test(wf) && /\*\.apk/.test(wf), 'workflow android');
 ok(/uses: \.\/\.github\/workflows\/android\.yml/.test(bw) && /needs: \[build, android\]/.test(bw) && /always\(\)/.test(bw), 'релиз общий и не блокируется сбоем APK');
 const site = rd('index.html'); ok(/id="andc" style="display:none"/.test(site) && /fetch\("\/api\/android"\)/.test(site), 'кнопка скрыта, пока нет APK');

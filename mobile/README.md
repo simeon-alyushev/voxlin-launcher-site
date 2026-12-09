@@ -52,6 +52,10 @@ Takeaways that shape the design:
 5. **Controls and performance** — touch layout editor, renderer auto-pick, RAM limits, crash help.
 6. **Release** — signed APK from GitHub Releases (Google Play policy for Minecraft launchers must be checked separately).
 
+## 3b. Touch controls
+
+See [CONTROLS.md](CONTROLS.md): Bedrock-style schemes, the TouchController mod and how a launcher integrates it.
+
 ## 4. Not verified (do not treat as promises)
 
 * That the Amethyst/Pojav runtime can be embedded as a library instead of being forked — needs a spike with the Android SDK.
