@@ -14,7 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses (runner already ships the SDK)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || yes | sdkmanager --licenses >/dev/null || true
       - name: Clone engine
         run: |
           git clone --recursive https://github.com/AngelAuraMC/Amethyst-Android engine
