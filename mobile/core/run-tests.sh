@@ -7,3 +7,4 @@ java -ea -cp "$out" DownloadPlanTest
 java -ea -cp "$out" UpdateCheckTest
 java -ea -cp "$out" TouchControlsTest
 java -ea -cp "$out" VoxlinPresetsTest
+java -ea -cp "$out" CrashBlameTest
