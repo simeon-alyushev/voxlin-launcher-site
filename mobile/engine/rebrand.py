@@ -88,5 +88,9 @@ sub(frag, r"(    private void setupNotificationRequestPreference\(\) \{)", """  
         });
     }
 
-\1""", 1)
+\\1""", 1)
 print("rebrand: preset ok")
+
+# guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
+for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
+    if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")
