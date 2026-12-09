@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 
@@ -57,7 +58,8 @@ fun VoxTheme(accent: Color, content: @Composable () -> Unit) {
         surfaceVariant = Vox.Card2, onSurfaceVariant = Vox.Mu,
         outline = accent.copy(alpha = 0.38f)
     )
-    val square = Shapes(RectangleShape, RectangleShape, RectangleShape, RectangleShape, RectangleShape)
+    val sq = RoundedCornerShape(0.dp)
+    val square = Shapes(sq, sq, sq, sq, sq)
     CompositionLocalProvider(LocalAccent provides accent) {
         MaterialTheme(colorScheme = scheme, shapes = square) {
             Box(Modifier.fillMaxSize().background(Vox.Bg)) {

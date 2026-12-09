@@ -21,7 +21,7 @@ ok(/applicationId = "app\.voxlin\.mobile"/.test(rd('mobile/app/build.gradle.kts'
 for (const f of ['Json', 'LaunchPlan']) ok(!/\b(List|Map|Set)\.of\(/.test(rd('mobile/core/src/voxlin/mobile/' + f + '.java')), f + ': есть List/Map/Set.of — упадёт на Android <11');
 // тема Voxlin перенесена с десктопа (цвета и квадратные углы), CurseForge — через общий API сайта, как в десктопе
 const theme = rd('mobile/app/src/main/kotlin/app/voxlin/mobile/Theme.kt'), css = rd('launcher/src/renderer/voxlin.css'), hex = h => h.replace('#', '').toUpperCase();
-ok(css.includes('--bg:#040208') && theme.includes('0xFF040208'), 'фон как в десктопе'); ok(css.includes('--tx:#ece6ff') && theme.includes('0xFFECE6FF'), 'цвет текста как в десктопе'); ok(css.includes('--r:0px') && /Shapes\(RectangleShape/.test(theme), 'квадратные углы');
+ok(css.includes('--bg:#040208') && theme.includes('0xFF040208'), 'фон как в десктопе'); ok(css.includes('--tx:#ece6ff') && theme.includes('0xFFECE6FF'), 'цвет текста как в десктопе'); ok(css.includes('--r:0px') && /RoundedCornerShape\(0\.dp\)/.test(theme) && /Shapes\(sq, sq, sq, sq, sq\)/.test(theme), 'квадратные углы');
 ok(/\/api\/search\?src=\$src&type=\$type/.test(ktAll) && /"curseforge"/.test(ktAll) && /"modrinth"/.test(ktAll), 'Discover: Modrinth и CurseForge через API сайта');
 ok(!/curseforge\.com\/v1|x-api-key/i.test(ktAll), 'ключа CurseForge в приложении нет');
 for (const f of fs.readdirSync(path.join(root, 'mobile/app/src/main/kotlin/app/voxlin/mobile'))) { const t = rd('mobile/app/src/main/kotlin/app/voxlin/mobile/' + f).replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/\/\/.*/g, ''); for (const [a, b] of ['{}', '()', '[]']) ok(t.split(a).length === t.split(b).length, f + ': скобки ' + a + b + ' не сбалансированы'); }
