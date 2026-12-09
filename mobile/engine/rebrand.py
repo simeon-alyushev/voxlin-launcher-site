@@ -40,3 +40,13 @@ for d, s in sizes.items():
     for f, im in (("ic_launcher_foreground.webp", fg), ("ic_launcher_background.webp", bg), ("ic_launcher.webp", legacy), ("ic_launcher_round.webp", legacy)):
         if (out / f).exists(): im.save(out / f, "WEBP", lossless=True)
 print("rebrand: ok")
+
+# 5. English is ALWAYS the default (never the phone language); the switch in Settings lets the user opt out
+java = app / "src/main/java/net/kdt/pojavlaunch"
+sub(java / "prefs/LauncherPreferences.java", r'getBoolean\("force_english", false\)', 'getBoolean("force_english", true)', 1)
+sub(java / "prefs/LauncherPreferences.java", r"PREF_FORCE_ENGLISH = false;", "PREF_FORCE_ENGLISH = true;", 1)
+sub(java / "utils/LocaleUtils.java", r'getBoolean\("force_english", false\)', 'getBoolean("force_english", true)', 1)
+sub(res / "xml/pref_main.xml", r'(android:key="force_english")', r'\1\n        android:defaultValue="true"', 1)
+sub(res / "values/strings.xml", r'(name="preference_force_english_title">)[^<]*<', r"\1English interface (default)<", 1)
+sub(res / "values/strings.xml", r'(name="preference_force_english_description">)[^<]*<', r"\1Voxlin Mobile is in English by default. Turn this off to follow your phone language. Requires a restart.<", 1)
+print("rebrand: english default ok")
