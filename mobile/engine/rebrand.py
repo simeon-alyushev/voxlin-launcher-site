@@ -2,7 +2,7 @@
 """Applies the Voxlin identity to a checkout of Amethyst-Android (LGPL-3.0). Usage: rebrand.py <engine-dir> <voxlin-icon.png>
 Everything is a plain text/asset substitution that is published here (LGPL: modifications must be available).
 It fails loudly if an expected anchor is missing, so an upstream change never produces a half-branded build."""
-import re, sys, pathlib
+import re, sys, pathlib, shutil
 from PIL import Image
 
 root = pathlib.Path(sys.argv[1]); icon = pathlib.Path(sys.argv[2])
@@ -50,3 +50,43 @@ sub(res / "xml/pref_main.xml", r'(android:key="force_english")', r'\1\n        a
 sub(res / "values/strings.xml", r'(name="preference_force_english_title">)[^<]*<', r"\1English interface (default)<", 1)
 sub(res / "values/strings.xml", r'(name="preference_force_english_description">)[^<]*<', r"\1Voxlin Mobile is in English by default. Turn this off to follow your phone language. Requires a restart.<", 1)
 print("rebrand: english default ok")
+
+# 6. Performance preset (Lite / Balanced / Quality) at the top of Settings: real logic in overlay/.../VoxlinPresets.java
+ov = pathlib.Path(__file__).parent / "overlay"
+shutil.copy(ov / "net/kdt/pojavlaunch/prefs/VoxlinPresets.java", java / "prefs/VoxlinPresets.java")
+shutil.copy(ov / "res/values/voxlin_arrays.xml", res / "values/voxlin_arrays.xml")
+sub(res / "xml/pref_main.xml", r'(<net\.kdt\.pojavlaunch\.prefs\.BackButtonPreference/>)',
+    r'''\1
+
+    <ListPreference
+        android:key="voxlin_preset"
+        android:title="@string/voxlin_preset_title"
+        android:summary="@string/voxlin_preset_summary"
+        android:entries="@array/voxlin_preset_entries"
+        android:entryValues="@array/voxlin_preset_values"
+        android:defaultValue="balanced"
+        android:dialogTitle="@string/voxlin_preset_title"
+        />''', 1)
+frag = java / "prefs/screens/LauncherPreferenceFragment.java"
+sub(frag, r"(addPreferencesFromResource\(R\.xml\.pref_main\);)", r"\1\n        setupVoxlinPreset();", 1)
+sub(frag, r"(    private void setupNotificationRequestPreference\(\) \{)", """    private void setupVoxlinPreset() {
+        androidx.preference.ListPreference lp = (androidx.preference.ListPreference) findPreference("voxlin_preset");
+        if (lp == null) return;
+        lp.setOnPreferenceChangeListener((pref, value) -> {
+            android.content.Context c = requireContext();
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager) c.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+            String preset = String.valueOf(value);
+            getPreferenceManager().getSharedPreferences().edit()
+                .putInt("allocation", net.kdt.pojavlaunch.prefs.VoxlinPresets.ramMb(preset, (int) (mi.totalMem / (1024 * 1024))))
+                .putInt("resolutionRatio", net.kdt.pojavlaunch.prefs.VoxlinPresets.resolutionPercent(preset))
+                .putBoolean("sustainedPerformance", net.kdt.pojavlaunch.prefs.VoxlinPresets.sustained(preset))
+                .apply();
+            LauncherPreferences.loadPreferences(c);
+            android.widget.Toast.makeText(c, "Preset applied: " + preset + " (RAM " + net.kdt.pojavlaunch.prefs.VoxlinPresets.ramMb(preset, (int) (mi.totalMem / (1024 * 1024))) + " MB)", android.widget.Toast.LENGTH_LONG).show();
+            return true;
+        });
+    }
+
+\1""", 1)
+print("rebrand: preset ok")
