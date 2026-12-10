@@ -1,0 +1,93 @@
+/* Voxlin Mobile — раскладка для вертикального экрана. Всё под html.mob: на ПК этот файл ничего не меняет.
+ * Облик (темы, неон, разлом, куб, парение) остаётся из styles.css / voxlin.css / weather.css — здесь только расположение и размеры под палец. */
+html.mob{--tb:0px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--navh:62px;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html.mob body{overscroll-behavior:none;touch-action:manipulation}
+html.mob *:not(input):not(textarea):not(pre):not(code){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.mob .drag{display:none}
+
+/* каркас: содержимое сверху, панель вкладок снизу над системной полосой жестов */
+html.mob #app{height:100vh;height:100dvh;padding-top:var(--sat);padding-left:var(--sal);padding-right:var(--sar);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+html.mob #view{padding:8px 14px 18px;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+
+/* нижняя панель: все вкладки сохранены, лента листается пальцем, активная вкладка подписана и всегда в поле зрения */
+html.mob .rail{padding:4px 10px calc(10px + var(--sab));min-width:0}
+html.mob .rail-in{max-width:100%;width:100%;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 8px;gap:2px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+html.mob .rail-in::-webkit-scrollbar{display:none}
+html.mob .rail-in .logo,html.mob .rail-in .sp,html.mob .rail-in .sep{display:none}
+html.mob .nav{height:50px;min-width:48px;padding:0 13px;scroll-snap-align:center;flex:none}
+html.mob .nav.on{padding:0 16px}
+
+/* заголовки и верхние панели */
+html.mob h1{font-size:21px;letter-spacing:.08em}
+html.mob .hero h1{font-size:23px}
+html.mob .top{margin:4px 0 14px;gap:10px}
+html.mob .top>.row{width:100%}
+html.mob .top>.row>.btn{flex:1 1 0;justify-content:center}
+html.mob .hero{flex-wrap:wrap;padding:18px;gap:14px}
+html.mob .hero>img{width:60px!important;height:60px!important}
+html.mob .hero>.grow{flex:1 1 150px}
+html.mob .hero>.btn,html.mob .hero>.row{flex:1 1 100%;justify-content:center}
+html.mob .settop{top:calc(var(--sat) * 0 + 2px);padding:10px 12px;flex-wrap:wrap;gap:8px}
+html.mob .settop .setnav{order:3;flex-basis:100%;justify-content:flex-start;padding:2px 0 0;-webkit-overflow-scrolling:touch}
+
+/* размеры под палец (не меньше 44 px) */
+html.mob .btn{min-height:44px}
+html.mob .btn.sm{min-height:40px}
+html.mob .pill button,html.mob .seg button,html.mob .langs button,html.mob .setnav button{min-height:42px}
+html.mob input:not([type=checkbox]):not([type=radio]):not([type=range]),html.mob select,html.mob textarea{font-size:16px;min-height:44px}
+html.mob input[type=range]{height:34px}
+html.mob input[type=range]::-webkit-slider-thumb{width:20px;height:30px}
+html.mob .sw{width:52px;height:30px}html.mob .sw::after{top:4px;left:4px;width:20px;height:20px}html.mob .sw.on::after{left:28px}
+html.mob .item{flex-wrap:wrap;padding:12px}
+html.mob .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+html.mob .modes{grid-template-columns:1fr}
+html.mob .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* окна — шторка снизу вместо окна по центру */
+html.mob #modal{align-items:flex-end;padding:0}
+html.mob .modal-box,html.mob .modal-box:has(.wide){width:100%;max-height:calc(100dvh - var(--sat) - 12px);padding:18px 16px calc(18px + var(--sab));animation:vxsheet .26s cubic-bezier(.2,.8,.2,1)}
+html.mob .modal-box .foot{justify-content:stretch}html.mob .modal-box .foot .btn{flex:1 1 auto;justify-content:center}
+@keyframes vxsheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* плавающие панели поднимаются над нижней вкладкой */
+html.mob #dock{left:10px;right:10px;width:auto;bottom:calc(var(--navh) + var(--sab) + 18px)}
+html.mob #toasts{bottom:calc(var(--navh) + var(--sab) + 22px);max-width:calc(100vw - 20px)}
+
+/* на сенсорном экране нет наведения: не оставляем «залипшие» подъёмы */
+@media(hover:none){html.mob .inst:hover,html.mob .bcard:hover{transform:none}}
+
+/* карточка сборки: компактная строка «значок · название · папка · играть» */
+html.mob .inst{flex-direction:row;align-items:center;gap:12px;padding:12px 12px 12px 14px}
+html.mob .inst>div:not(.tile){flex:1 1 0;min-width:0}
+html.mob .inst b,html.mob .inst .mu.sm{max-width:none!important}
+html.mob .inst>div>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.mob .inst .fab,html.mob .inst .cfold{position:static;flex:none;width:46px;height:46px;display:grid;place-items:center}
+
+/* верх экрана: кнопки переносятся, а не вылезают за край */
+html.mob .top>.row{flex-wrap:wrap}
+html.mob .top>.row>.btn{flex:1 1 auto}
+/* настройки: заголовок и кнопка сайта в одной строке, вкладки разделов — листаемой лентой ниже */
+html.mob .settop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+html.mob .settop h1{flex:1 1 auto}
+html.mob .settop>.btn[data-site]{font-size:0;gap:0;padding:0;width:44px;justify-content:center;flex:none}
+html.mob .settop>.btn[data-site] svg{width:20px;height:20px}
+
+/* каталог: поиск на всю ширину, фильтры под ним; ленты вкладок листаются, а не вылезают за край */
+html.mob .search{flex-wrap:wrap;gap:8px}
+html.mob .search #q{flex:1 1 calc(100% - 40px);min-width:0}
+html.mob .search #cl{flex:1 1 0;min-width:0}
+html.mob .search #cv{flex:0 0 104px;width:104px!important}
+html.mob .pill{max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html.mob .pill::-webkit-scrollbar{display:none}
+html.mob .pill button{flex:none;white-space:nowrap}
+/* строки «текст + несколько кнопок» переносят кнопки вниз */
+html.mob .row:has(>.btn~.btn){flex-wrap:wrap}
+html.mob .row:has(>.btn~.btn)>.grow{flex:1 1 100%}
+/* маленькие цели: переключатели и цвета получают область нажатия ≥ 44 px, не меняя вида */
+html.mob .sw{position:relative}
+html.mob .sw::before{content:"";position:absolute;inset:-9px -6px}
+html.mob .swatch{min-width:40px;min-height:40px}
+html.mob .btn.sm{min-width:44px}
+html.mob #vx-hud{top:calc(var(--sat) + 14px);max-width:calc(100vw - 24px)}
