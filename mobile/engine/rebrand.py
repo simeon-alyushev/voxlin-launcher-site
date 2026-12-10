@@ -107,6 +107,10 @@ ex = java / "ExitActivity.java"
 sub(ex, r"new AlertDialog\.Builder\(this\)\n\s*\.setMessage\(getString\(message,code\)\)\n\s*\.setPositiveButton\(R\.string\.main_share_logs, \(dialog, which\) -> shareLog\(this\)\)", lambda m: dialog, 1)
 print("rebrand: autofix ok")
 
+# 8. Mod store: CurseForge through the Voxlin server (functions/api/cfv1) — the key stays on the server, so CurseForge search works without shipping a key in the APK
+sub(java / "modloaders/modpacks/api/CurseforgeApi.java", r'new ApiHandler\("https://api\.curseforge\.com/v1", apiKey\)', 'new ApiHandler("https://voxlin-launcher.pages.dev/api/cfv1")', 1)
+print("rebrand: cf proxy ok")
+
 # guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
 for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
     if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")
