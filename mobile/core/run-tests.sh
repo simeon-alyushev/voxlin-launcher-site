@@ -9,3 +9,4 @@ java -ea -cp "$out" TouchControlsTest
 java -ea -cp "$out" VoxlinPresetsTest
 java -ea -cp "$out" CrashBlameTest
 java -ea -cp "$out" SkinApiTest
+python3 ../engine/test_controls.py
