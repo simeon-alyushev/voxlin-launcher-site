@@ -69,7 +69,8 @@ class MainActivity : Activity() {
     /** Back: close an open window, else return to the previous screen through the rift, else minimize. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        val w = web ?: return moveTaskToBack(true)
+        val w = web
+        if (w == null) { moveTaskToBack(true); return }
         w.evaluateJavascript("(window.VoxlinBack ? window.VoxlinBack() : false)") { res -> if (res != "true") moveTaskToBack(true) }
     }
 
