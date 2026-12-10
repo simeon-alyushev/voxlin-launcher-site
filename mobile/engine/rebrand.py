@@ -111,6 +111,29 @@ print("rebrand: autofix ok")
 sub(java / "modloaders/modpacks/api/CurseforgeApi.java", r'new ApiHandler\("https://api\.curseforge\.com/v1", apiKey\)', 'new ApiHandler("https://voxlin-launcher.pages.dev/api/cfv1")', 1)
 print("rebrand: cf proxy ok")
 
+# 9. Skins and capes screen (Microsoft accounts): entry in Settings, file picker, SkinApi (unit-tested) + HTTP in VoxlinSkins
+shutil.copy(pathlib.Path(__file__).parent.parent / "core/src/voxlin/mobile/SkinApi.java", vm / "SkinApi.java")
+shutil.copy(pathlib.Path(__file__).parent.parent / "core/src/voxlin/mobile/Json.java", vm / "Json.java")
+shutil.copy(ov / "net/kdt/pojavlaunch/VoxlinSkins.java", java / "VoxlinSkins.java")
+sub(res / "xml/pref_main.xml", r'(\n    <ListPreference\n        android:key="voxlin_preset")', r'''
+    <Preference
+        android:key="voxlin_skins"
+        android:persistent="false"
+        android:title="Skins and capes"
+        android:summary="Change your skin, switch classic/slim, reset it, pick or remove a cape (Microsoft accounts)."
+        />\1''', 1)
+sub(frag, r"(public class LauncherPreferenceFragment extends PreferenceFragmentCompat implements SharedPreferences\.OnSharedPreferenceChangeListener \{)", """\\1
+    private static LauncherPreferenceFragment sSkinHost;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> mSkinPicker = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> VoxlinSkins_picked(uri));
+    private void VoxlinSkins_picked(android.net.Uri uri) { if (getContext() != null) net.kdt.pojavlaunch.VoxlinSkins.onSkinPicked(requireContext(), uri); }
+    public static void pickSkin() { if (sSkinHost != null) sSkinHost.mSkinPicker.launch(new String[] { "image/png" }); }
+""", 1)
+sub(frag, r"(        if \(lp == null\) return;)", """\\1
+        sSkinHost = this;
+        Preference skins = findPreference("voxlin_skins");
+        if (skins != null) skins.setOnPreferenceClickListener(pr -> { net.kdt.pojavlaunch.VoxlinSkins.open(requireContext()); return true; });""", 1)
+print("rebrand: skins ok")
+
 # guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
 for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
     if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")
