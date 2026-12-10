@@ -26,11 +26,21 @@ class MainActivity : Activity() {
             val o = JSONObject(json)
             ui.post {
                 when (o.optString("op")) {
-                    "open" -> o.optString("url").let { u -> if (u.startsWith("https://") || u.startsWith("http://")) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
+                    "open" -> openLink(o.optString("url"))
                     "copy" -> (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Voxlin", o.optString("text")))
                     "notify" -> Toast.makeText(this@MainActivity, listOf(o.optString("title"), o.optString("body")).filter { it.isNotEmpty() }.joinToString(": "), Toast.LENGTH_LONG).show()
                 }
             }
+        }
+    }
+
+    /** Opens a link in the phone's browser; if nothing can handle it (e.g. an emulator without a browser) the link is copied and shown. */
+    private fun openLink(u: String) {
+        if (!(u.startsWith("https://") || u.startsWith("http://"))) return
+        val ok = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        if (!ok) {
+            (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Voxlin", u))
+            Toast.makeText(this, "No browser found. Link copied: $u", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -51,13 +61,23 @@ class MainActivity : Activity() {
                 w.settings.mediaPlaybackRequiresUserGesture = false
                 w.setBackgroundColor(0xff000000.toInt())
                 w.addJavascriptInterface(Native(), "VoxlinNative")
-                w.webChromeClient = WebChromeClient()
+                w.settings.setSupportMultipleWindows(true)
+                // target=_blank / window.open: hand the URL to the system browser instead of silently dropping it
+                w.webChromeClient = object : WebChromeClient() {
+                    override fun onCreateWindow(v: WebView, d: Boolean, g: Boolean, m: android.os.Message): Boolean {
+                        val tmp = WebView(this@MainActivity)
+                        tmp.webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(x: WebView, r: android.webkit.WebResourceRequest): Boolean { openLink(r.url.toString()); x.destroy(); return true }
+                        }
+                        (m.obj as WebView.WebViewTransport).webView = tmp; m.sendToTarget(); return true
+                    }
+                }
                 w.webViewClient = object : WebViewClient() {
                     // Only our own loopback page stays inside the app; every other link goes to the system browser.
                     override fun shouldOverrideUrlLoading(v: WebView, req: android.webkit.WebResourceRequest): Boolean {
                         val u = req.url
                         if (u.host == "127.0.0.1") return false
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) }; return true
+                        openLink(u.toString()); return true
                     }
                 }
                 web = w; setContentView(w)
