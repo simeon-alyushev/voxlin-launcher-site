@@ -272,7 +272,7 @@ function groupedGrid() {
 /* ---------- Страница сборки ---------- */
 async function viewInst() {
   const i = inst(S.instId); if (!i) return go('library');
-  const tabs = adv() ? [['mods', t('mods')], ['resourcepack', t('packs')], ['shader', t('shaders')], ['worlds', t('tabWorlds')], ['notes', t('tabNotes')], ['logs', t('logs')], ...(window.SAPerf ? [['perf', window.SAPerf.label()]] : []), ['settings', t('settings')]] : [['mods', t('mods')], ['settings', t('settings')]];
+  const tabs = adv() ? [['mods', t('mods')], ['resourcepack', t('packs')], ['shader', t('shaders')], ['worlds', t('tabWorlds')], ['notes', t('tabNotes')], ['logs', t('logs')], ...(window.SAPerf ? [['perf', window.SAPerf.label()]] : []), ['settings', t('settings')]] : [['mods', t('mods')], ['resourcepack', t('packs')], ['shader', t('shaders')], ['settings', t('settings')]];   // ресурспаки и шейдеры видны всегда, не только в расширенном режиме
   if (!tabs.some(x => x[0] === S.tab)) S.tab = 'mods';
   V(`<button class="back" data-go="library">${ic('back')}${esc(t('library'))}</button>
   <div class="row gap wrap" style="margin:8px 0 20px">${tile(i, 'lg')}<div class="grow"><h1 style="margin:0">${esc(i.name)}</h1><div class="mu">${esc(i.mc)} · ${LN[i.loader]}${adv() && i.loaderVersion ? ' ' + esc(i.loaderVersion) : ''}${i.playtime ? ' · ' + fmtTime(i.playtime) : ''}</div></div>
