@@ -1012,7 +1012,7 @@ function skin3d(el, src, slim, o = {}) {
       [32, 48, aw, 12, 4, 4 + aw / 2, -2, 0], [48, 48, aw, 12, 4, 4 + aw / 2, -2, .25], [16, 48, 4, 12, 4, 2, 10, 0], [0, 48, 4, 12, 4, 2, 10, .25]);
     // плащ: коробка 10×16×1 на спине (раскладка текстуры плаща 64×32 или 22×17); внешняя сторона смотрит назад
     const CW = ci && ci.naturalWidth % 22 === 0 && ci.naturalHeight % 17 === 0 && ci.naturalWidth / 22 === ci.naturalHeight / 17 ? 22 : 64, CH = CW === 22 ? 17 : 32;
-    if (ci) P.push([0, 0, 10, 16, 1, 0, -2, 0, 0, `translateZ(${-2.6 * U}px) rotateY(180deg) rotateX(-4deg)`, true]);
+    if (ci) P.push([0, 0, 10, 16, 1, 0, 0, 0, 0, `translateZ(${-2.6 * U}px) rotateY(180deg) rotateX(6deg)`, true]);   // верх плаща — на уровне плеч (торс -8…4 → плащ -8…8), подвешен за верхний край и отведён назад
     const css = (u, v, tw, th, g, capeTex) => { const sx = (tw + 2 * g) / tw, sy = (th + 2 * g) / th, W = capeTex ? CW : 64, H = capeTex ? CH : TH;
       return `width:${(tw + 2 * g) * U}px;height:${(th + 2 * g) * U}px;left:${-(tw + 2 * g) * U / 2}px;top:${-(th + 2 * g) * U / 2}px;background-image:url(&quot;${esc(capeTex ? o.cape : src)}&quot;);background-size:${W * U * sx}px ${H * U * sy}px;background-position:${-u * U * sx}px ${-v * U * sy}px`; };
     // Части тела собираются в «суставы» (голова, руки, ноги, корпус): каждый вращается вокруг своей точки (шея, плечо, бедро) — на этом держатся позы
@@ -1023,7 +1023,7 @@ function skin3d(el, src, slim, o = {}) {
       const F = [[u + d, v + d, w, h, `translateZ(${(d / 2 + g) * U}px)`], [u + 2 * d + w, v + d, w, h, `rotateY(180deg) translateZ(${(d / 2 + g) * U}px)`],
         [u, v + d, d, h, `rotateY(-90deg) translateZ(${(w / 2 + g) * U}px)`], [u + d + w, v + d, d, h, `rotateY(90deg) translateZ(${(w / 2 + g) * U}px)`],
         [u + d, v, w, d, `rotateX(90deg) translateZ(${(h / 2 + g) * U}px)`], [u + d + w, v, w, d, `rotateX(-90deg) translateZ(${(h / 2 + g) * U}px)`]];
-      return `<div class="p" style="transform:translate3d(${(x - o2.x) * U}px,${(y - o2.y) * U}px,0)${mir ? ' scaleX(-1)' : ''}${ex ? ' ' + ex : ''}">${F.map(([a, b, c, e, tr]) => `<i class="f" style="${css(a, b, c, e, g, ct)};transform:${tr}"></i>`).join('')}</div>`;
+      return `<div class="p" style="transform:translate3d(${(x - o2.x) * U}px,${(y - o2.y) * U}px,0)${mir ? ' scaleX(-1)' : ''}${ex ? ' ' + ex : ''}${ct ? ';transform-origin:0 ' + (-h / 2 * U) + 'px' : ''}">${F.map(([a, b, c, e, tr]) => `<i class="f" style="${css(a, b, c, e, g, ct)};transform:${tr}"></i>`).join('')}</div>`;
     }).join('')}</div></div>`).join('');
     el.innerHTML = `<div class="m" style="--U:${U}px"><div class="b">${parts}</div></div>`;
     const m = el.firstChild; let rx = o.rx == null ? -8 : o.rx, ry = o.ry == null ? -28 : o.ry, z = 1, drag = null, spin = !!S.skSpin, looping = false, tp = 0;
