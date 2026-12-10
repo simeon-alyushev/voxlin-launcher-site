@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "voxlin-mobile"
 include(":app")
+include(":shell")

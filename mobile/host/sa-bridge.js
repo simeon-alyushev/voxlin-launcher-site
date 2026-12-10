@@ -9,6 +9,7 @@
     const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.data;
   };
   const subs = new Set(); let es = null;
-  const open = () => { es = new EventSource(base + '/events?t=' + encodeURIComponent(H.token)); es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } for (const cb of subs) try { cb(m.ch, m.data); } catch (_) {} }; };
+  const open = () => { es = new EventSource(base + '/events?t=' + encodeURIComponent(H.token)); es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (m.ch === '__native') { const N = window.VoxlinNative; if (N && N.run) try { N.run(JSON.stringify(m.data)); } catch (_) {} else if (m.data && m.data.op === 'open') window.open(m.data.url, '_blank'); return; } for (const cb of subs) try { cb(m.ch, m.data); } catch (_) {} }; };
+  open();
   window.sa = { call, on: cb => { subs.add(cb); if (!es) open(); return () => { subs.delete(cb); if (!subs.size && es) { es.close(); es = null; } }; } };
 })();
