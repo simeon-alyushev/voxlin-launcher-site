@@ -152,6 +152,27 @@ sub(frag, r"(        sSkinHost = this;)", """\\1
         androidx.preference.ListPreference cs = (androidx.preference.ListPreference) findPreference("voxlin_controls_scheme");
         if (cs != null) cs.setOnPreferenceChangeListener((pr, v) -> { net.kdt.pojavlaunch.VoxlinControls.apply(requireContext(), String.valueOf(v)); return true; });""", 1)
 
+# 11. Version = the Voxlin release version (same tag as the PC launcher), and a "Check for updates" entry in Settings
+import os
+ver = os.environ.get("VOXLIN_VERSION", "")
+if ver:
+    code = int(ver.split(".")[0]) * 10000 + int(ver.split(".")[1]) * 100 + int(ver.split(".")[2])
+    sub(app / "build.gradle", r"versionCode 10000000", f"versionCode {code}", 1)
+    sub(app / "build.gradle", r"versionName getVersionName\(\)", f'versionName "{ver}"', 1)
+for f in ("UpdateCheck.java",): shutil.copy(pathlib.Path(__file__).parent.parent / "core/src/voxlin/mobile" / f, vm / f)
+shutil.copy(ov / "net/kdt/pojavlaunch/VoxlinUpdate.java", java / "VoxlinUpdate.java")
+sub(res / "xml/pref_main.xml", r'(\n    <ListPreference\n        android:key="voxlin_preset")', r'''
+    <Preference
+        android:key="voxlin_update"
+        android:persistent="false"
+        android:title="Check for updates"
+        android:summary="Looks for a newer Voxlin Mobile in the latest GitHub release."
+        />\1''', 1)
+sub(frag, r"(        sSkinHost = this;)", """\\1
+        Preference upd = findPreference("voxlin_update");
+        if (upd != null) upd.setOnPreferenceClickListener(pr -> { net.kdt.pojavlaunch.VoxlinUpdate.check(requireContext()); return true; });""", 1)
+print("rebrand: update ok, version", ver or "(engine default)")
+
 # guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
 for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
     if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")

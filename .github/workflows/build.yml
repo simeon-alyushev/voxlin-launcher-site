@@ -102,7 +102,7 @@ jobs:
   # Android: тот же тег и та же версия (versionCode считается из version в package.json).
   # Артефакт voxlin-mobile-apk попадает в общий релиз ниже.
   android:
-    uses: ./.github/workflows/android.yml
+    uses: ./.github/workflows/android-engine.yml
     secrets: inherit
 
   # Релиз создаёт ОДИН отдельный job после всех сборок.

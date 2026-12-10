@@ -1,11 +1,19 @@
-# Voxlin Mobile with a game engine: Amethyst-Android (LGPL-3.0, pinned commit) + the Voxlin identity from mobile/engine/rebrand.py.
+# Voxlin Mobile (the APK that ships in releases): game engine Amethyst-Android (LGPL-3.0, pinned commit) + the Voxlin identity from mobile/engine/.
+# Called by build.yml on a v* tag (the APK joins the same release as Windows/macOS/Linux); by hand: Actions -> "Android engine" -> Run workflow.
+# Version = launcher/package.json (same as the tag). The debug key committed in the engine keeps the signature stable, so updates install over the old app.
+# (older description) Voxlin Mobile with a game engine: Amethyst-Android (LGPL-3.0, pinned commit) + the Voxlin identity from mobile/engine/rebrand.py.
 # Manual run: Actions -> "Android engine" -> Run workflow. The APK appears under "Artifacts" of the run (nothing is published).
 # The same rebrand script and all modifications live in this repository, as the LGPL requires.
 name: Android engine
 on:
+  workflow_call:
   workflow_dispatch:
     inputs:
       ref: { description: "Amethyst-Android commit/branch", default: "9423d6054115767b56de7ed0b83ed18fc1eba3c2" }
+permissions:
+  contents: read
+env:
+  ENGINE_REF: ${{ inputs.ref || '9423d6054115767b56de7ed0b83ed18fc1eba3c2' }}
 jobs:
   engine:
     runs-on: ubuntu-latest
@@ -23,7 +31,14 @@ jobs:
       - name: Clone engine
         run: |
           git clone --recursive https://github.com/AngelAuraMC/Amethyst-Android engine
-          cd engine && git checkout "${{ inputs.ref }}" && git submodule update --init --recursive && git rev-parse HEAD
+          cd engine && git checkout "$ENGINE_REF" && git submodule update --init --recursive && git rev-parse HEAD
+      - name: Check shared core (plain Java tests)
+        run: sh mobile/core/run-tests.sh
+      - name: Version from package.json
+        id: ver
+        run: |
+          V=$(node -p "require('./launcher/package.json').version")
+          echo "name=$V" >> "$GITHUB_OUTPUT"; echo "VOXLIN_VERSION=$V" >> "$GITHUB_ENV"
       - name: Apply Voxlin identity
         run: pip install pillow && python3 mobile/engine/rebrand.py engine launcher/build/icon.png
       - name: "Build (3 attempts, Maven Central sometimes answers 429)"
@@ -35,7 +50,7 @@ jobs:
       - name: What is inside
         working-directory: engine
         run: |
-          APK=$(ls app_pojavlauncher/build/outputs/apk/debug/*.apk | head -1); cp "$APK" ../Voxlin-Mobile-engine.apk
-          echo "$(du -h ../Voxlin-Mobile-engine.apk | cut -f1)"; unzip -l ../Voxlin-Mobile-engine.apk | grep -E "lib/arm64-v8a|assets/components" | head -30
+          APK=$(ls app_pojavlauncher/build/outputs/apk/debug/*.apk | head -1); cp "$APK" "../Voxlin-Mobile-${{ steps.ver.outputs.name }}.apk"
+          du -h ../Voxlin-Mobile-*.apk; unzip -l ../Voxlin-Mobile-*.apk | grep -E "lib/arm64-v8a|assets/components" | head -30
       - uses: actions/upload-artifact@v4
-        with: { name: Voxlin-Mobile-engine, path: Voxlin-Mobile-engine.apk }
+        with: { name: voxlin-mobile-apk, path: "Voxlin-Mobile-*.apk", if-no-files-found: error }
