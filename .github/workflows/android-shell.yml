@@ -1,8 +1,9 @@
 name: Build Voxlin Mobile (own app)
 
 # Собственное приложение Voxlin: WebView + встроенный Node (nodejs-mobile) с настоящим ядром лаунчера.
-# Вручную: Actions -> Build Voxlin Mobile (own app) -> Run workflow. APK в Artifacts.
+# Вызывается из build.yml (тег v*): APK идёт в релиз. Вручную: Actions -> Build Voxlin Mobile (own app) -> Run workflow. APK в Artifacts.
 on:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
