@@ -162,11 +162,17 @@ function renderRail() {
   <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}<span class="nl">${esc(a ? a.name : t('accounts'))}</span></button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }
+// «Возврат» = переход на экран, с которого человек только что пришёл (A → B → A), любым способом: кнопкой «назад» или вкладкой в меню.
+// Такой переход идёт через разлом (Rift Return); любой другой — кубом. Пример: сборки → скины → настройки → сборки — куб, а сборки → скины → сборки — разлом.
+let navCur = null, navPrev = null;
+const navKey = () => S.view + (S.view === 'inst' ? ':' + S.instId : '');
 function go(view, id, back) {
-  const from = S.view; S.view = view; if (id !== undefined) S.instId = id;
+  const from = S.view; if (navCur === null) navCur = navKey(); S.view = view; if (id !== undefined) S.instId = id;
+  const key = navKey(), changed = key !== navCur, isReturn = changed && key === navPrev;
+  if (changed) { if (isReturn) navPrev = null; else navPrev = navCur; navCur = key; }   // возврат «съедает» историю: следующий шаг вперёд — снова куб
   renderRail();                                                      // подсветка вкладки — сразу, содержимое — в момент «взрыва» куба
   const swap = () => { renderView(); $('#view').scrollTop = 0; };
-  if (view !== from) (back && VoxFX.rift ? VoxFX.rift(swap) : VoxFX.navigate(swap)); else swap();
+  if (view !== from) ((back || isReturn) && VoxFX.rift ? VoxFX.rift(swap) : VoxFX.navigate(swap)); else swap();
 }
 function loadHead(a) {
   if (!a || (a.p !== 'ms' && a.p !== 'ely') || S.heads[a.id] !== undefined) return; S.heads[a.id] = '';
