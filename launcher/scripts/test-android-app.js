@@ -26,8 +26,7 @@ ok(/\/api\/search\?src=\$src&type=\$type/.test(ktAll) && /"curseforge"/.test(ktA
 ok(!/curseforge\.com\/v1|x-api-key/i.test(ktAll), 'ключа CurseForge в приложении нет');
 for (const f of fs.readdirSync(path.join(root, 'mobile/app/src/main/kotlin/app/voxlin/mobile'))) { const t = rd('mobile/app/src/main/kotlin/app/voxlin/mobile/' + f).replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/\/\/.*/g, ''); for (const [a, b] of ['{}', '()', '[]']) ok(t.split(a).length === t.split(b).length, f + ': скобки ' + a + b + ' не сбалансированы'); }
 const wf = rd('.github/workflows/android.yml'), bw = rd('.github/workflows/build.yml'); ok(/assembleDebug/.test(wf) && /workflow_call/.test(wf) && /run-tests\.sh/.test(wf) && /\*\.apk/.test(wf), 'workflow android');
-const ew = rd('.github/workflows/android-engine.yml'); ok(/gradlew :app_pojavlauncher:assembleDebug/.test(ew) && /workflow_call/.test(ew) && /run-tests\.sh/.test(ew) && /name: voxlin-mobile-apk/.test(ew) && /VOXLIN_VERSION/.test(ew), 'workflow движка: версия из package.json, артефакт voxlin-mobile-apk');
-ok(/uses: \.\/\.github\/workflows\/android-engine\.yml/.test(bw) && /needs: \[build, android\]/.test(bw) && /always\(\)/.test(bw), 'релиз общий и не блокируется сбоем APK');
+ok(!/android/i.test(bw.replace(/#.*$/gm, '')) && /always\(\)/.test(bw), 'в релиз пока не идёт ни одно Android-приложение (своё ещё в разработке)');
 const site = rd('index.html'); ok(/id="andc" style="display:none"/.test(site) && /fetch\("\/api\/android"\)/.test(site), 'кнопка скрыта, пока нет APK');
 const tmp = path.join(os.tmpdir(), 'gh-' + process.pid + '.mjs'); fs.writeFileSync(tmp, rd('functions/_gh.js'));
 import(tmp).then(async ({ findAsset, pick }) => {

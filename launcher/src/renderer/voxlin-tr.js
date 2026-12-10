@@ -59,7 +59,7 @@ Object.assign(LANGS.ru.t, {
   function navigate(swap) {
     settle();
     if (!VoxFX.on('fxCube')) return swap();
-    const W = innerWidth, H = innerHeight, k = clamp(Math.min(W, H) / 800, .8, 1.4), c = 64 * k, cols = 6, rows = 4;
+    const W = innerWidth, H = innerHeight, k = clamp(Math.min(W, H) / 800, .8, 1.4), c = 64 * k, cols = W < H ? 4 : 6, rows = W < H ? 6 : 4;   // портрет (телефон): 4×6 плиток вместо 6×4, осколки остаются близкими к квадрату
     const fr = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let l = 0; l < 3; l++) { if (i === 1 && j === 1) continue; fr.push({ p0: [(i - 1) * c, (j - 1) * c, (l - 1) * c] }); }
     fr.length = cols * rows;                                                    // 24 осколков = 24 плитки новой страницы
     fr.forEach((f, n) => { const d = Math.hypot(...f.p0) || 1; f.dir = f.p0.map(v => v / d + rnd(-.35, .35)); f.sp = rnd(650, 1150); f.w = [rnd(-9, 9), rnd(-9, 9), rnd(-7, 7)]; f.tile = [((n % cols) + .5) * W / cols - W / 2, (((n / cols) | 0) + .5) * H / rows - H / 2, 0]; });
