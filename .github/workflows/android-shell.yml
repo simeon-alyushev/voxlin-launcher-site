@@ -1,0 +1,53 @@
+name: Build Voxlin Mobile (own app)
+
+# Собственное приложение Voxlin: WebView + встроенный Node (nodejs-mobile) с настоящим ядром лаунчера.
+# Вручную: Actions -> Build Voxlin Mobile (own app) -> Run workflow. APK в Artifacts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Host tests
+        run: node launcher/scripts/test-host.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: nodejs-mobile (libnode for Android)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nm" && cd "$RUNNER_TEMP/nm"
+          for i in 1 2 3; do gh release download -R nodejs-mobile/nodejs-mobile --pattern '*-android.zip' --clobber && break; sleep 10; done
+          unzip -q *-android.zip
+          D=$(dirname "$(find . -type d -name bin -path '*' | head -1)")
+          echo "LIBNODE_DIR=$PWD/$D" >> "$GITHUB_ENV"
+          ls -R "$PWD/$D" | head -30
+      - name: Version
+        run: |
+          V=$(node -p "require('./launcher/package.json').version")
+          echo "VOX_VNAME=$V" >> "$GITHUB_ENV"
+          echo "VOX_VCODE=$(( $(echo "$V" | awk -F. '{print $1*10000+$2*100+$3}') ))" >> "$GITHUB_ENV"
+          echo "VER=$V" >> "$GITHUB_ENV"
+      - name: Build APK
+        run: gradle -p mobile :shell:assembleDebug --no-daemon --stacktrace
+      - name: Rename
+        run: cp mobile/shell/build/outputs/apk/debug/shell-debug.apk "Voxlin-Mobile-$VER.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxlin-mobile-own-apk
+          path: Voxlin-Mobile-*.apk
+          if-no-files-found: error

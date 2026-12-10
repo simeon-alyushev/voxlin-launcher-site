@@ -51,5 +51,6 @@ module.exports = { start };
 if (require.main === module) {
   const [dataDir, version, www, portFile] = [process.argv[2], process.argv[3] || '0.0.0', process.argv[4], process.argv[5]];
   if (!dataDir) { console.error('usage: node host.js <dataDir> [version] [wwwDir] [portFile]'); process.exit(2); }
-  start({ dataDir, version, www }).then(h => { const o = JSON.stringify({ port: h.port, token: h.token }); if (portFile) fs.writeFileSync(portFile, o); console.log(o); });
+  let H; const nat = o => H && H.push('__native', o);
+  start({ dataDir, version, www, hooks: { openExternal: u => nat({ op: 'open', url: u }), openPath: p => nat({ op: 'path', path: p }), clipboard: t => nat({ op: 'copy', text: t }), notify: o => nat({ op: 'notify', title: o.title, body: o.body }) } }).then(h => { H = h; const o = JSON.stringify({ port: h.port, token: h.token }); if (portFile) fs.writeFileSync(portFile, o); console.log(o); });
 }
