@@ -12,4 +12,16 @@
         <item>balanced</item>
         <item>quality</item>
     </string-array>
+    <string name="voxlin_controls_title" translatable="false">Touch controls</string>
+    <string name="voxlin_controls_summary" translatable="false">Bedrock-style schemes: Classic (joystick, tap to use, hold to break), D-pad (arrows, same gestures) or Crosshair (joystick + Attack and Use buttons). Applies a ready layout; you can still edit buttons in the game.</string>
+    <string-array name="voxlin_controls_entries" translatable="false">
+        <item>Classic - joystick + tap to interact</item>
+        <item>D-pad - arrows + tap to interact</item>
+        <item>Crosshair - joystick + Attack/Use buttons</item>
+    </string-array>
+    <string-array name="voxlin_controls_values" translatable="false">
+        <item>classic</item>
+        <item>dpad</item>
+        <item>crosshair</item>
+    </string-array>
 </resources>

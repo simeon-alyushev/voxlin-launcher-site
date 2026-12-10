@@ -134,6 +134,24 @@ sub(frag, r"(        if \(lp == null\) return;)", """\\1
         if (skins != null) skins.setOnPreferenceClickListener(pr -> { net.kdt.pojavlaunch.VoxlinSkins.open(requireContext()); return true; });""", 1)
 print("rebrand: skins ok")
 
+# 10. Touch controls: three Bedrock-style layouts generated from the engine's default.json (controls.py), chosen in Settings
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import controls
+print("rebrand: controls", controls.dump(app / "src/main/assets/default.json", str(app / "src/main/assets")))
+shutil.copy(ov / "net/kdt/pojavlaunch/VoxlinControls.java", java / "VoxlinControls.java")
+sub(res / "xml/pref_main.xml", r'(\n    <ListPreference\n        android:key="voxlin_preset")', r'''
+    <ListPreference
+        android:key="voxlin_controls_scheme"
+        android:persistent="false"
+        android:title="@string/voxlin_controls_title"
+        android:summary="@string/voxlin_controls_summary"
+        android:entries="@array/voxlin_controls_entries"
+        android:entryValues="@array/voxlin_controls_values"
+        android:dialogTitle="@string/voxlin_controls_title"
+        />\1''', 1)
+sub(frag, r"(        sSkinHost = this;)", """\\1
+        androidx.preference.ListPreference cs = (androidx.preference.ListPreference) findPreference("voxlin_controls_scheme");
+        if (cs != null) cs.setOnPreferenceChangeListener((pr, v) -> { net.kdt.pojavlaunch.VoxlinControls.apply(requireContext(), String.valueOf(v)); return true; });""", 1)
+
 # guard: a bad escape in a replacement once put a \x01 byte into a Java file; never ship control characters
 for f in list(java.rglob("*.java")) + list(res.rglob("*.xml")):
     if re.search(rb"[\x00-\x08\x0e-\x1f]", f.read_bytes()): sys.exit(f"rebrand: control character in {f}")
