@@ -5,7 +5,7 @@ import { normUuid, ownerUuidFrom, verifyMinecraft, AuthError, signToken, verifyT
 
 const MAX_BODY = 32 * 1024;
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
-class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+class HttpError extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
 
 async function readBody(req) {
@@ -53,7 +53,7 @@ async function login(req, env, deps, now) {
   if (!secretOk(env)) throw new HttpError(503, 'unconfigured');
   if (!(await rateHit(env, 'login:' + ipOf(req), 20, 600e3, now))) throw new HttpError(429, 'ratelimit');
   const b = await readBody(req);
-  let prof; try { prof = await verifyMinecraft(b.mcToken, deps.fetch); } catch (e) { if (e instanceof AuthError) throw new HttpError(e.code === 'upstream' ? 502 : e.code === 'nolicense' ? 403 : 401, e.code); throw e; }
+  let prof; try { prof = await verifyMinecraft(b.mcToken, deps.fetch); } catch (e) { if (e instanceof AuthError) throw new HttpError(e.code === 'upstream' ? 502 : e.code === 'nolicense' ? 403 : 401, e.code, e.message === e.code ? undefined : e.message); throw e; }
   const o = ownerUuidFrom(env.OWNER_UUID), isOwner = !!o && prof.uuid === o;
   // данные о пользователе — только с его согласия; для входа они не нужны
   if (b.consent === true) await env.DB.prepare(`INSERT INTO users(uuid, name, first_seen, last_seen, version) VALUES(?1, ?2, ?3, ?3, ?4) ON CONFLICT(uuid) DO UPDATE SET name = ?2, last_seen = ?3, version = ?4`).bind(prof.uuid, prof.name, now, String(b.version || '').slice(0, 20)).run();
@@ -267,7 +267,7 @@ export async function handle(req, env, deps = {}) {
     if ((g = /^\/v1\/owner\/community\/([0-9a-f]{12})\/(approve|reject)$/.exec(p)) && m === 'POST') return await ownerDecide(req, env, g[1], g[2] === 'approve', now);
     throw new HttpError(404, 'notfound');
   } catch (e) {
-    if (e instanceof HttpError) return json(e.status, { ok: false, error: e.code });
+    if (e instanceof HttpError) return json(e.status, e.detail ? { ok: false, error: e.code, detail: String(e.detail).slice(0, 40) } : { ok: false, error: e.code });
     if (e instanceof ValidationError) return json(400, { ok: false, error: 'invalid', message: e.message });
     return json(500, { ok: false, error: 'internal' });           // подробности (и тем более секреты) наружу не отдаём
   }

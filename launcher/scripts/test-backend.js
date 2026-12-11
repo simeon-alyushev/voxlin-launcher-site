@@ -61,6 +61,10 @@ const OWNER = '11111111-2222-4333-8444-555555555555', ON = OWNER.replace(/-/g, '
   const dead = await net('https://sa.example.workers.dev/v1/owner/ping', { method: 'GET', headers: { Authorization: 'Bearer ' + tok } }); assert.strictEqual(dead.status, 401, 'токен после выхода не работает');
   // сеть недоступна
   const down = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async () => { throw new Error('ENOTFOUND'); } }); st = await down.login({ p: 'ms', id: 'a', accessToken: 'tok-o' }); assert(!st.signedIn && st.error === 'fbNet'); assert.strictEqual(await down.publicConfig().catch(() => 'err'), 'err');
+  // причина отказа сервера доходит до интерфейса (без токена и прочего секретного)
+  const rej = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ ok: false, error: 'badtoken', detail: 'mojang:401' }) }) });
+  st = await rej.login({ p: 'ms', id: 'a', accessToken: 'tok-x' }); assert.strictEqual(st.error, 'fbToken'); assert.strictEqual(st.detail, 'mojang:401', 'detail: ' + JSON.stringify(st));
+  assert(!JSON.stringify(st).includes('tok-x'));
   assert(events.length > 0);
   console.log('backend client: ok');
 })().catch(e => { console.error(e); process.exit(1); });

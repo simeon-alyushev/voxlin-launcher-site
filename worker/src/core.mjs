@@ -16,13 +16,15 @@ const MC_PROFILE = 'https://api.minecraftservices.com/minecraft/profile';
 export class AuthError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
 export async function verifyMinecraft(token, fetchImpl, timeoutMs = 8000) {
   const t = String(token || '');
-  if (!t || t.length > 4096 || !/^[A-Za-z0-9._\-]+$/.test(t)) throw new AuthError('badtoken');
+  if (!t) throw new AuthError('badtoken', 'empty');
+  if (t.length > 4096) throw new AuthError('badtoken', 'long:' + t.length);
+  if (!/^[A-Za-z0-9._\-]+$/.test(t)) throw new AuthError('badtoken', 'chars');
   let r;
   try { r = await fetchImpl(MC_PROFILE, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) }); }
-  catch (_) { throw new AuthError('upstream'); }
-  if (r.status === 401 || r.status === 403) throw new AuthError('badtoken');
+  catch (_) { throw new AuthError('upstream', 'net'); }
+  if (r.status === 401 || r.status === 403) throw new AuthError('badtoken', 'mojang:' + r.status);
   if (r.status === 404) throw new AuthError('nolicense');
-  if (!r.ok) throw new AuthError('upstream');
+  if (!r.ok) throw new AuthError('upstream', 'mojang:' + r.status);
   let j; try { j = await r.json(); } catch (_) { throw new AuthError('upstream'); }
   if (!j || !isUuid(j.id) || !/^[A-Za-z0-9_]{1,16}$/.test(String(j.name || ''))) throw new AuthError('upstream');
   return { uuid: normUuid(j.id), name: String(j.name) };
