@@ -28,5 +28,12 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('community u
   await page.click('[data-cmappr]'); await page.waitForTimeout(400); assert((await page.textContent('#view')).includes('Очередь пуста'), 'после одобрения очередь пуста');
   // не владелец вкладку модерации не видит
   await page.evaluate(() => { S.backend.owner = false; SACommunity.draw(); }); assert.strictEqual(await page.locator('[data-cmtab="queue"]').count(), 0);
+  // Нет входа на сервер: понятная причина вместо вереницы одинаковых красных тостов
+  await page.evaluate(() => { S.backend.signedIn = false; S.backend.error = ''; S.accounts = [{ id: 'e1', name: 'simeon_alyushev', p: 'ely' }]; S.settings.selected = 'e1'; SACommunity.draw(); });
+  await page.click('[data-cmpub]'); await page.waitForTimeout(150);
+  const m = await page.textContent('#modal'); assert(m.includes('Ely.by') && m.includes('simeon_alyushev') && m.includes('Повторить вход'), 'объяснена причина: ' + m);
+  await page.evaluate(() => { for (let i = 0; i < 6; i++) toast('одно и то же', 'err'); }); assert.strictEqual(await page.locator('#toasts .toast', { hasText: 'одно и то же' }).count(), 1, 'одинаковые тосты не множатся');
+  await page.evaluate(() => { S.accounts = [{ id: 'm1', name: 'me', p: 'ms' }]; S.settings.selected = 'm1'; S.backend.error = 'fbToken'; }); await page.click('[data-close]'); await page.click('[data-cmpub]');
+  assert((await page.textContent('#modal')).includes('Токен Minecraft отклонён'), 'для Microsoft показана ошибка сервера: ' + await page.textContent('#modal'));
   assert.deepStrictEqual(errs, [], 'ошибок страницы нет: ' + errs.join('; ')); await b.close(); console.log('community ui: ok');
 })().catch(e => { console.error(e); process.exit(1); });
