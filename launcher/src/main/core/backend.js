@@ -42,12 +42,12 @@ const CALLABLE = new Set(Object.keys(ROUTES));
 class Backend {
   constructor({ cfg, version = '', fetchImpl = (...a) => fetch(...a), now = () => Date.now(), onChange = () => {} } = {}) {
     this.cfg = okCfg(cfg) ? { url: new URL(cfg.url).origin } : null; this.version = String(version); this.f = fetchImpl; this.now = now; this.onChange = onChange;
-    this.session = null; this.error = ''; this.busy = null;
+    this.session = null; this.error = ''; this.detail = ''; this.busy = null;
   }
   get configured() { return !!this.cfg; }
-  status() { const s = this.session; return { configured: this.configured, signedIn: !!s, owner: !!(s && s.owner), uid: s ? s.uid : '', error: this.error, host: this.cfg ? new URL(this.cfg.url).host : '' }; }
+  status() { const s = this.session; return { configured: this.configured, signedIn: !!s, owner: !!(s && s.owner), uid: s ? s.uid : '', error: this.error, detail: this.detail, host: this.cfg ? new URL(this.cfg.url).host : '' }; }
   _emit() { try { this.onChange(this.status()); } catch (_) {} }
-  _drop(error = '') { const had = !!this.session; this.session = null; this.error = error; if (had || error) this._emit(); }
+  _drop(error = '', detail = '') { const had = !!this.session; this.session = null; this.error = error; this.detail = String(detail || '').replace(/[^\w:.\-]/g, '').slice(0, 40); if (had || error) this._emit(); }
   bind(accountId) { if (this.session && this.session.accountId !== accountId) this._drop(''); }
 
   async _req(method, path, body, token) {
@@ -65,7 +65,7 @@ class Backend {
     this.busy = (async () => {
       try {
         const r = await this._req('POST', '/v1/auth/login', { mcToken: acc.accessToken, consent: consent === true, version: this.version });
-        if (!r.ok) { this._drop(r.status === 401 ? 'fbToken' : r.status === 429 ? 'fbRate' : r.status === 404 ? 'fbNoFunc' : 'fbDown'); return this.status(); }
+        if (!r.ok) { this._drop(r.status === 401 ? 'fbToken' : r.status === 429 ? 'fbRate' : r.status === 404 ? 'fbNoFunc' : 'fbDown', (r.data && r.data.detail) || (r.status !== 401 ? 'http' + r.status : '')); return this.status(); }
         const d = r.data; if (!d.token || !d.uid) { this._drop('fbDown'); return this.status(); }
         this.session = { accountId: acc.id, uid: String(d.uid), owner: d.owner === true, token: String(d.token), at: this.now() };
         this.error = ''; this._emit(); return this.status();
