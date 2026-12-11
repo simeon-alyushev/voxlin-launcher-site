@@ -26,6 +26,13 @@
   const call = (name, data) => api('backend:call', { name, data });
   const st = { tab: 'cat', q: '', sort: 'new', loader: '', packs: [], more: false, page: 0, busy: false, err: '', mine: null, queue: null };
   const isOwner = () => !!(S.backend && S.backend.owner), signedIn = () => !!(S.backend && S.backend.signedIn);
+  // Почему нет входа на сервер: понятная причина + «Повторить» (раньше — только красный тост, который ещё и множился при каждом нажатии)
+  const signInInfo = () => {
+    const a = (S.accounts || []).find(x => x.id === S.settings.selected), why = !a ? (L() === 'ru' ? 'Аккаунт не выбран.' : 'No account selected.')
+      : a.p !== 'ms' ? (L() === 'ru' ? 'Сейчас выбран аккаунт «' + a.name + '» (' + (a.p === 'ely' ? 'Ely.by' : 'не Microsoft') + '). Сервер принимает только лицензионный Microsoft: он проверяет ник у Mojang. Выберите Microsoft-аккаунт кнопкой «Играть» в списке аккаунтов.' : 'The selected account “' + a.name + '” is not Microsoft. The server only accepts licensed Microsoft accounts (it verifies the name with Mojang). Select your Microsoft account in the accounts list.')
+      : S.backend && S.backend.error ? (L() === 'ru' ? 'Вход на сервер не удался: ' : 'Server sign-in failed: ') + t(S.backend.error) : (L() === 'ru' ? 'Вход на сервер ещё не выполнен.' : 'Not signed in to the server yet.');
+    return `<p class="mu">${esc(X('signIn'))}</p><p class="sm" style="color:#fbbf24">${esc(why)}</p><div class="foot" style="justify-content:flex-start;gap:8px"><button class="btn p" data-cmretry>${esc(L() === 'ru' ? 'Повторить вход' : 'Retry sign-in')}</button><button class="btn" data-close>${esc(X('close'))}</button></div>`;
+  };
   const TYPE_K = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaders' };
 
   const card = p => `<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><b>${esc(p.title)}</b>${p.status && p.status !== 'approved' ? ` <span class="tag">${esc(X('status')[p.status] || p.status)}</span>` : ''}<div class="mu sm">${esc(X('by'))} ${esc(p.author)} · ${esc(p.mcVersion)} · ${esc(p.loader)} · ${p.itemCount} ${esc(X('items'))} · ${p.downloads} ${esc(X('dl'))}</div>${p.desc ? `<div class="sm" style="margin-top:4px">${esc(p.desc)}</div>` : ''}${p.rejectReason ? `<div class="sm" style="color:#f87171;margin-top:4px">${esc(X('why'))}: ${esc(p.rejectReason)}</div>` : ''}</div><button class="btn sm" data-cmopen="${esc(p.id)}">${esc(X('open'))}</button></div></div>`;
@@ -41,7 +48,7 @@
       <select id="cmld"><option value="">${esc(X('anyLoader'))}</option>${['fabric', 'forge', 'neoforge', 'quilt', 'vanilla'].map(l => `<option value="${l}" ${st.loader === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <select id="cmsort"><option value="new" ${st.sort === 'new' ? 'selected' : ''}>${esc(X('newest'))}</option><option value="popular" ${st.sort === 'popular' ? 'selected' : ''}>${esc(X('popular'))}</option></select></div>
       ${st.err ? `<div class="card" style="color:#f87171">${esc(st.err)}</div>` : st.packs.length ? st.packs.map(card).join('') : `<div class="card empty">${esc(st.busy ? X('loading') : X('empty'))}</div>`}${st.more ? `<div class="foot" style="justify-content:center"><button class="btn" data-cmmore>${esc(X('more'))}</button></div>` : ''}`;
-    else if (st.tab === 'mine') body = !signedIn() ? `<div class="card empty">${esc(X('signIn'))}</div>` : st.err ? `<div class="card" style="color:#f87171">${esc(st.err)}</div>` : st.mine == null ? `<div class="card empty">${esc(X('loading'))}</div>` : st.mine.length ? st.mine.map(card).join('') : `<div class="card empty">${esc(X('empty'))}</div>`;
+    else if (st.tab === 'mine') body = !signedIn() ? `<div class="card">${signInInfo()}</div>` : st.err ? `<div class="card" style="color:#f87171">${esc(st.err)}</div>` : st.mine == null ? `<div class="card empty">${esc(X('loading'))}</div>` : st.mine.length ? st.mine.map(card).join('') : `<div class="card empty">${esc(X('empty'))}</div>`;
     else body = st.err ? `<div class="card" style="color:#f87171">${esc(st.err)}</div>` : st.queue == null ? `<div class="card empty">${esc(X('loading'))}</div>` : st.queue.length ? st.queue.map(queueCard).join('') : `<div class="card empty">${esc(X('queueEmpty'))}</div>`;
     V(head() + `<div id="cmbody">${body}</div>`);
     const q = $('#cmq'); if (q) { q.onkeydown = e => { if (e.key === 'Enter') { st.q = q.value.trim(); loadCat(true); } }; }
@@ -85,10 +92,10 @@
     } catch (e) { btn.disabled = false; btn.textContent = X('go'); toast(errText(e), 'err'); }
   }
   function reportModal(id) {
-    modal(`<h2>${esc(X('report'))}</h2>${!signedIn() ? `<p class="mu">${esc(X('signIn'))}</p>` : `<label class="mu sm">${esc(X('reason'))}</label><select id="cmrr" style="width:100%;margin:6px 0">${['spam', 'inappropriate', 'broken', 'other'].map(r => `<option value="${r}">${esc(X('r_' + r))}</option>`).join('')}</select>`}<div class="foot"><button class="btn" data-close>${esc(X('close'))}</button>${signedIn() ? `<button class="btn p" data-cmrsend="${esc(id)}">${esc(X('send'))}</button>` : ''}</div>`);
+    modal(`<h2>${esc(X('report'))}</h2>${!signedIn() ? `${signInInfo()}` : `<label class="mu sm">${esc(X('reason'))}</label><select id="cmrr" style="width:100%;margin:6px 0">${['spam', 'inappropriate', 'broken', 'other'].map(r => `<option value="${r}">${esc(X('r_' + r))}</option>`).join('')}</select>`}<div class="foot"><button class="btn" data-close>${esc(X('close'))}</button>${signedIn() ? `<button class="btn p" data-cmrsend="${esc(id)}">${esc(X('send'))}</button>` : ''}</div>`);
   }
   async function publishModal() {
-    if (!signedIn()) return toast(X('signIn'), 'err');
+    if (!signedIn()) return modal(`<h2>${esc(X('publish'))}</h2>${signInInfo()}`);
     const list = S.instances || []; if (!list.length) return toast(X('noItems'), 'err');
     modal(`<h2>${esc(X('pubT'))}</h2><label class="mu sm">${esc(X('pubInst'))}</label><select id="cmpi" style="width:100%;margin:6px 0 10px">${list.map(i => `<option value="${esc(i.id)}">${esc(i.name)} · ${esc(i.mc)}</option>`).join('')}</select>
       <label class="mu sm">${esc(X('pubName'))}</label><input id="cmpn" maxlength="48" style="width:100%;margin:6px 0 10px" autocomplete="off"><label class="mu sm">${esc(X('pubDesc'))}</label><textarea id="cmpd" maxlength="300" rows="3" style="width:100%;margin:6px 0"></textarea>
@@ -120,6 +127,7 @@
     if ((b = q('[data-cmopen]'))) { openPack(b.dataset.cmopen); return; }
     if (q('[data-cmmore]')) { st.page++; loadCat(false); return; }
     if (q('[data-cmpub]')) { publishModal(); return; }
+    if (q('[data-cmretry]')) { closeModal(); toast(L() === 'ru' ? 'Входим на сервер…' : 'Signing in…'); api('backend:retry').then(b => { if (b) S.backend = b; draw(); if (!signedIn()) toast(b && b.error ? t(b.error) : (L() === 'ru' ? 'Не вышло' : 'Failed'), 'err'); else toast(X('ok')); }).catch(fail); return; }
     if ((b = q('[data-cmpsend]'))) { sendPublish(b); return; }
     if ((b = q('[data-cminst]'))) { planInstall(); b.disabled = true; return; }
     if ((b = q('[data-cmgo]'))) { doInstall(b); return; }

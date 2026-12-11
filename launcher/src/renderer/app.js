@@ -48,7 +48,8 @@ const cur = () => S.accounts.find(a => a.id === S.settings.selected) || S.accoun
 const inst = id => S.instances.find(i => i.id === id);
 const fmtTime = s => s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' m' : Math.floor(s / 60) + ' m';
 
-function toast(msg, kind = '') { const e = document.createElement('div'); e.className = 'toast ' + kind; e.textContent = msg; $('#toasts').append(e); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 220); }, kind === 'err' ? 6000 : 3000); }
+function toast(msg, kind = '') { for (const x of document.querySelectorAll('#toasts .toast')) if (x.textContent === msg && !x.classList.contains('out')) return;   // одинаковое сообщение не множим
+  const e = document.createElement('div'); e.className = 'toast ' + kind; e.textContent = msg; $('#toasts').append(e); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 220); }, kind === 'err' ? 6000 : 3000); }
 const clean = e => String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 const errText = e => { const m = clean(e); if (m.startsWith('err:')) { const [k, ...a] = m.slice(4).split('|'); return tf(k, a); } return m; };
 const tf = (k, a) => (a || []).reduce((s, v, i) => s.replace('{' + i + '}', v), t(k));
