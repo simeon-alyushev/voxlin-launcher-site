@@ -25,10 +25,22 @@ async function fetchJSON(url, o = {}) {
   }
   throw err;
 }
-async function fetchBuf(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(120000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
-  return Buffer.from(await r.arrayBuffer());
+// Скачивание в память: читаем поток, сообщаем прогресс и обрываем, если данные перестали идти (stall). Раньше «зависшее» соединение ждало до 2 минут × 4 попытки
+// без единого признака жизни — в интерфейсе мод «скачивался» с нулевым прогрессом.
+async function fetchBuf(url, o = {}) {
+  const stallMs = o.stallMs || 20000, ac = new AbortController(); let timer;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => ac.abort(new Error('stalled ' + url)), stallMs); }; arm();
+  const total = setTimeout(() => ac.abort(new Error('timeout ' + url)), o.timeout || 300000);
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: ac.signal, redirect: 'follow' });
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+    const len = Number(r.headers.get('content-length')) || 0;
+    if (!r.body || !r.body.getReader) { const b = Buffer.from(await r.arrayBuffer()); if (o.onProgress) o.onProgress(b.length, b.length); return b; }
+    const rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; arm(); n += value.length; parts.push(Buffer.from(value)); if (o.onProgress) o.onProgress(n, len); }
+    return Buffer.concat(parts);
+  } catch (e) { if (ac.signal.aborted && ac.signal.reason instanceof Error) throw ac.signal.reason; throw e; }
+  finally { clearTimeout(timer); clearTimeout(total); }
 }
 const sha1 = buf => crypto.createHash('sha1').update(buf).digest('hex');
 function sha1File(p) {
@@ -37,13 +49,13 @@ function sha1File(p) {
 const exists = p => { try { fs.accessSync(p); return true; } catch (_) { return false; } };
 
 // Скачивает файл (если его нет или не совпадает размер/хэш). Пишет через .part.
-async function download(url, dest, { sha1: want, size } = {}) {
+async function download(url, dest, { sha1: want, size, onProgress, stallMs } = {}) {
   try { const st = fs.statSync(dest); if ((!size || st.size === size) && (!want || size || (await sha1File(dest)) === want)) return false; } catch (_) {}
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   let err;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     try {
-      const buf = await fetchBuf(url);
+      const buf = await fetchBuf(url, { onProgress, stallMs });
       if (want && sha1(buf) !== want) throw new Error('sha1 mismatch ' + url);
       fs.writeFileSync(dest + '.part', buf); fs.renameSync(dest + '.part', dest);
       return true;

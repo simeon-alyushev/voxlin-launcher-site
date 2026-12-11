@@ -361,7 +361,7 @@ class Instances {
     // откладывается как запасная: если лучше нет, ставится она, а проблему покажет проверка сборки.
     const place = async (cand, strictDeps) => {
       f = MR.primaryFile(cand); dest = path.join(dir, f.filename); const existed = U.exists(dest);
-      await U.download(f.url, dest, { sha1: f.hashes.sha1, size: f.size });
+      await U.download(f.url, dest, { sha1: f.hashes.sha1, size: f.size, onProgress: (n, tot) => this.emit('progress', { task, label: p.title, pct: 0.2 + 0.7 * (tot ? n / tot : 0.5) }) });
       if (ctx) {
         const r = Resolver.verifyJar(dest, ctx);
         if (!r.ok) { if (!existed) fs.rmSync(dest, { force: true }); throw Object.assign(new Error('incompatible:' + p.title + ' (' + r.reason + ')'), { verify: true }); }
@@ -422,7 +422,7 @@ class Instances {
     if (!f || !f.url) throw new Error('incompatible:' + (meta.title || project));
     const dest = path.join(this.contentDir(id, kind), f.file || (f.name + '.jar'));
     this.emit('progress', { task: 'inst:cf' + project, label: meta.title || f.name, pct: 0.2 });
-    await U.download(f.url, dest, f.sha1 ? { sha1: f.sha1 } : {});
+    await U.download(f.url, dest, { ...(f.sha1 ? { sha1: f.sha1 } : {}), onProgress: (n, tot) => this.emit('progress', { task: 'inst:cf' + project, label: meta.title || f.name, pct: 0.2 + 0.7 * (tot ? n / tot : 0.5) }) });
     const m = this.meta(id); m[kind + '/' + path.basename(dest)] = { size: fs.statSync(dest).size, sha1: await U.sha1File(dest), looked: true, project_id: 'cf:' + project, version_id: 'cf:' + f.id, title: meta.title || f.name, icon: meta.icon || '', version: f.name }; this.saveMeta(id, m);
     const installed = [meta.title || f.name];
     if (kind === 'mod' && _depth < 2) {
