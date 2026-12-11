@@ -89,7 +89,7 @@
   "msClientId": "00000000402b5328",
   "discordClientId": "1579252173781598314",
   "backend": {
-    "url": "https://voxlin-backend.simeon228alyushev.workers.dev"
+    "url": "https://voxlin-backend.simeon228alyushev332.workers.dev"
   },
   "engines": {
     "node": ">=22.13"
