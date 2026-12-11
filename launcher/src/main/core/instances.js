@@ -341,7 +341,11 @@ class Instances {
   }
 
   // Установка проекта из Modrinth в сборку (с обязательными зависимостями)
+  // Обёртка: полоса прогресса задачи снимается ВСЕГДА, в том числе при ошибке (раньше при «несовместимо» / сбое скачивания она оставалась висеть навсегда)
   async installProject(id, projectId, versionId, _depth = 0, done = new Set()) {
+    try { return await this._installProject(id, projectId, versionId, _depth, done); } finally { this.done('inst:' + projectId); }
+  }
+  async _installProject(id, projectId, versionId, _depth = 0, done = new Set()) {
     const i = this.read(id); if (done.has(projectId)) return []; done.add(projectId);
     const metaBefore = _depth === 0 ? new Set(Object.keys(this.meta(id))) : null;
     const p = await MR.project(projectId);
@@ -410,6 +414,9 @@ class Instances {
     return CF.files(site, project, kind === 'mod' ? i.loader : '', i.mc);
   }
   async installCurseforge(id, project, fileId, meta = {}, _depth = 0) {
+    try { return await this._installCurseforge(id, project, fileId, meta, _depth); } finally { this.done('inst:cf' + project); }
+  }
+  async _installCurseforge(id, project, fileId, meta = {}, _depth = 0) {
     const i = this.read(id); const kind = meta.type || 'mod'; const list = await this.cfVersions(id, project, kind);
     const f = fileId ? list.find(x => x.id === String(fileId)) : list.find(x => x.url);
     if (!f || !f.url) throw new Error('incompatible:' + (meta.title || project));
