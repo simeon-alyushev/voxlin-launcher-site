@@ -58,5 +58,13 @@ const ntoml = (id, ver, deps = '') => zip({ 'META-INF/neoforge.mods.toml': `modL
   { const { inst, i, ev, dir } = mkI(); await inst.installProject(i.id, 'withdep');
     assert(ev.length === 1 && ev[0].installed.join() === 'Citadel', 'зависимость из метаданных Modrinth — тоже в окошке: ' + JSON.stringify(ev)); }
   { const { inst, i, ev, dir } = mkI(); await inst.installProject(i.id, 'citadel'); assert(ev.length === 0, 'нет зависимостей — окошка нет'); }
+  // Провал установки (нет совместимой версии / сбой сети) не оставляет полосу прогресса висеть вечно
+  { const { inst, i } = mkI(); const pr = []; const e0 = inst.emit; inst.emit = (ch, d) => { if (ch === 'progress') pr.push(d); e0(ch, d); };
+    let err; try { await inst.installProject(i.id, 'weak-pid'); } catch (e) { err = e; } assert(err && /incompatible/.test(err.message), 'нет версии → ошибка');
+    VERS.rats[0].files[0].url = 'http://x/none'; FILES['http://x/none'] = undefined;
+    const open = {}; for (const d of pr) { if (d.done) delete open[d.task]; else open[d.task] = 1; } assert.deepStrictEqual(Object.keys(open), [], 'после ошибки нет «висящих» задач: ' + JSON.stringify(pr)); }
+  { const { inst, i } = mkI(); const pr = []; const e0 = inst.emit; inst.emit = (ch, d) => { if (ch === 'progress') pr.push(d); e0(ch, d); }; const dl = U.download;
+    U.download = async () => { throw new Error('network down'); }; let err; try { await inst.installProject(i.id, 'citadel'); } catch (e) { err = e; } U.download = dl;
+    assert(err && /network down/.test(err.message), 'сбой скачивания → ошибка'); assert(pr.some(d => !d.done) && pr[pr.length - 1].done, 'полоса была и снята: ' + JSON.stringify(pr)); }
   console.log('OK autodeps');
 })().catch(e => { console.error('FAIL', e.stack || e.message); process.exit(1); });
