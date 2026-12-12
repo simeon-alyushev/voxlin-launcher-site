@@ -9,7 +9,7 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abcDEF-ghi_JKL';
 
 (async () => {
   const W = await import('../../worker/src/index.mjs'), C = await import('../../worker/src/core.mjs');
-  let clock = 1_800_000_000_000, hooks = [], mojangDown = false;
+  let clock = 1_800_000_000_000, hooks = [], mojangDown = false; const joined = {};
   const mcTokens = { 'tok-owner': { id: OWNER_N, name: 'simeon1alyushev' }, 'tok-other': { id: OTHER, name: 'Player' } };
   const fetchFake = async (url, o) => {
     if (String(url).startsWith('https://api.minecraftservices.com/')) {
@@ -17,6 +17,9 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abcDEF-ghi_JKL';
       const t = /^Bearer (.+)$/.exec((o.headers || {}).Authorization || '')[1];
       if (t === 'tok-nolic') return new Response('', { status: 404 });
       return mcTokens[t] ? new Response(JSON.stringify(mcTokens[t]), { status: 200 }) : new Response('', { status: 401 });
+    }
+    if (String(url).startsWith('https://sessionserver.mojang.com/session/minecraft/hasJoined')) {
+      const u = new URL(url), j = joined[u.searchParams.get('serverId')]; return j && j.name === u.searchParams.get('username') ? new Response(JSON.stringify(j)) : new Response(null, { status: 204 });
     }
     if (String(url) === HOOK) { hooks.push(JSON.parse(o.body)); return new Response(null, { status: 204 }); }
     throw new Error('неожиданный запрос ' + url);
@@ -137,5 +140,15 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abcDEF-ghi_JKL';
   r = await call('GET', '/v1/owner/ping', { token: tb, e: broken }); assert.deepStrictEqual([r.status, r.body], [500, { ok: false, error: 'internal' }], 'внутренние ошибки наружу не раскрываются');
   // токены: утилиты
   assert.strictEqual(await C.verifyToken(SECRET, 'a.b.c', clock), null); assert.strictEqual(await C.verifyToken(SECRET, '', clock), null); assert.strictEqual(await C.verifyToken('y'.repeat(40), tS, clock), null, 'подпись другим секретом');
+  // вход через join/hasJoined: токен Minecraft на сервер не отправляется, личность подтверждает Mojang
+  { const ch = await call('POST', '/v1/auth/challenge', { body: {} }); assert.strictEqual(ch.status, 200); const sid = ch.body.serverId; assert(/^[0-9a-f]{48}$/.test(sid));
+    const L = (o, ip) => call('POST', '/v1/auth/login', { body: { version: '1', ...o }, ip });
+    assert.strictEqual((await L({ name: 'simeon1alyushev', serverId: sid })).status, 401, 'не выполнил join у Mojang → отказ');
+    joined[sid] = { id: OWNER_N, name: 'simeon1alyushev' };
+    const ok = await L({ name: 'simeon1alyushev', serverId: sid }); assert.strictEqual(ok.status, 200); assert.strictEqual(ok.body.owner, true, 'владелец по UUID из ответа Mojang'); assert(!/mcToken/.test(JSON.stringify(ok.body)));
+    assert.strictEqual((await L({ name: 'Player', serverId: sid })).status, 401, 'чужой ник с чужим serverId не проходит');
+    const forged = sid.slice(0, 24) + 'f'.repeat(24); assert.strictEqual((await L({ name: 'simeon1alyushev', serverId: forged })).status, 401, 'поддельная подпись');
+    assert.strictEqual((await L({ name: 'simeon1alyushev', serverId: 'a'.repeat(48) })).status, 401, 'чужой serverId');
+    clock += 130e3; assert.strictEqual((await L({ name: 'simeon1alyushev', serverId: sid })).status, 401, 'serverId протух (2 минуты)'); }
   console.log('worker: ok');
 })().catch(e => { console.error(e); process.exit(1); });

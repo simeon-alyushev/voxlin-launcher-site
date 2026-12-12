@@ -30,6 +30,32 @@ export async function verifyMinecraft(token, fetchImpl, timeoutMs = 8000) {
   return { uuid: normUuid(j.id), name: String(j.name) };
 }
 
+
+// ---- вход через Mojang join/hasJoined (токен Minecraft на сервер не отправляется) ----
+// serverId выдаёт сервер: 16 hex случайных + срок (8 hex, секунды) + 24 hex подписи HMAC. Хранить ничего не нужно.
+const SID_TTL_S = 120, hex = u8 => [...u8].map(x => x.toString(16).padStart(2, '0')).join('');
+async function sidSig(secret, body) { return hex(new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret, ['sign']), enc.encode('sid:' + body)))).slice(0, 24); }
+export async function makeServerId(secret, now) {
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(8))), exp = (Math.floor(now / 1000) + SID_TTL_S).toString(16).padStart(8, '0');
+  return nonce + exp + await sidSig(secret, nonce + exp);
+}
+export async function checkServerId(secret, sid, now) {
+  const s = String(sid || ''); if (!/^[0-9a-f]{48}$/.test(s)) return false;
+  const body = s.slice(0, 24); if (parseInt(s.slice(16, 24), 16) * 1000 < now) return false;
+  const want = await sidSig(secret, body), got = s.slice(24); let d = 0; for (let i = 0; i < 24; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i); return d === 0;
+}
+export async function verifyJoin(name, serverId, fetchImpl, timeoutMs = 8000) {
+  const n = String(name || ''); if (!/^[A-Za-z0-9_]{1,16}$/.test(n)) throw new AuthError('badtoken', 'name');
+  let r; try { r = await fetchImpl(`https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(n)}&serverId=${serverId}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; VoxlinBackend/1.0; +https://voxlin-launcher.pages.dev)' }, signal: AbortSignal.timeout(timeoutMs) }); }
+  catch (_) { throw new AuthError('upstream', 'net'); }
+  if (r.status === 204) throw new AuthError('badtoken', 'nojoin');
+  if (r.status === 403) throw new AuthError('badtoken', 'session:403');
+  if (!r.ok) throw new AuthError('upstream', 'session:' + r.status);
+  let j; try { j = await r.json(); } catch (_) { throw new AuthError('upstream', 'json'); }
+  if (!j || !isUuid(j.id) || !/^[A-Za-z0-9_]{1,16}$/.test(String(j.name || ''))) throw new AuthError('upstream', 'shape');
+  return { uuid: normUuid(j.id), name: String(j.name) };
+}
+
 // ---- сессионные токены ----
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

@@ -64,7 +64,13 @@ class Backend {
     if (this.busy) return this.busy;
     this.busy = (async () => {
       try {
-        const r = await this._req('POST', '/v1/auth/login', { mcToken: acc.accessToken, consent: consent === true, version: this.version });
+        // Как у игровых серверов: Mojang сам подтверждает, что игрок — владелец ника. Токен Minecraft на наш сервер НЕ уходит.
+        const ch = await this._req('POST', '/v1/auth/challenge', {});
+        if (!ch.ok || !/^[0-9a-f]{48}$/.test(String(ch.data.serverId || ''))) { this._drop(ch.status === 429 ? 'fbRate' : ch.status === 404 ? 'fbNoFunc' : 'fbDown', (ch.data && ch.data.detail) || 'challenge' + ch.status); return this.status(); }
+        let jr; try { jr = await this.f('https://sessionserver.mojang.com/session/minecraft/join', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': U.UA }, body: JSON.stringify({ accessToken: acc.accessToken, selectedProfile: String(acc.id).replace(/-/g, ''), serverId: ch.data.serverId }), signal: AbortSignal.timeout(15000) }); }
+        catch (_) { throw E('fbNet'); }
+        if (jr.status !== 204 && jr.status !== 200) { this._drop(jr.status === 401 || jr.status === 403 ? 'fbToken' : 'fbDown', 'join' + jr.status); return this.status(); }
+        const r = await this._req('POST', '/v1/auth/login', { name: acc.name, serverId: ch.data.serverId, consent: consent === true, version: this.version });
         if (!r.ok) { this._drop(r.status === 401 ? 'fbToken' : r.status === 429 ? 'fbRate' : r.status === 404 ? 'fbNoFunc' : 'fbDown', (r.data && r.data.detail) || (r.status !== 401 ? 'http' + r.status : '')); return this.status(); }
         const d = r.data; if (!d.token || !d.uid) { this._drop('fbDown'); return this.status(); }
         this.session = { accountId: acc.id, uid: String(d.uid), owner: d.owner === true, token: String(d.token), at: this.now() };
