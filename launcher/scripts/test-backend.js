@@ -6,11 +6,15 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '../../worker/schema.sql'), 
 const OWNER = '11111111-2222-4333-8444-555555555555', ON = OWNER.replace(/-/g, ''), OTHER = 'aaaaaaaabbbb4ccc8dddeeeeeeeeeeee';
 (async () => {
   const W = await import('../../worker/src/index.mjs'); let clock = 1_800_000_000_000;
-  const env = { DB: makeD1(SCHEMA), OWNER_UUID: OWNER, SESSION_SECRET: 's'.repeat(40) }, seen = [];
+  const joined = {}, env = { DB: makeD1(SCHEMA), OWNER_UUID: OWNER, SESSION_SECRET: 's'.repeat(40) }, seen = [];
   const prof = { 'tok-o': { id: ON, name: 'simeon1alyushev' }, 'tok-x': { id: OTHER, name: 'simeon1alyushev' } };
   const net = async (url, o) => {            // «интернет»: Mojang — подставной, Worker — настоящий
     const u = new URL(url);
     if (u.host === 'api.minecraftservices.com') { const t = (o.headers.Authorization || '').replace('Bearer ', ''); return prof[t] ? new Response(JSON.stringify(prof[t])) : new Response('', { status: 401 }); }
+    if (u.host === 'sessionserver.mojang.com') {      // подставной Mojang: join запоминает, hasJoined подтверждает
+      if (u.pathname.endsWith('/join')) { const j = JSON.parse(o.body); const p = prof[j.accessToken]; if (!p || p.id !== j.selectedProfile) return new Response('', { status: 403 }); joined[j.serverId] = p; return new Response(null, { status: 204 }); }
+      const p = joined[u.searchParams.get('serverId')]; return p && p.name === u.searchParams.get('username') ? new Response(JSON.stringify(p)) : new Response(null, { status: 204 });
+    }
     assert.strictEqual(u.host, 'sa.example.workers.dev', 'клиент ходит только на свой Worker'); seen.push(o);
     return W.handle(new Request(url, { method: o.method, headers: { 'cf-connecting-ip': '1.2.3.4', ...o.headers }, body: o.body }), env, { fetch: net, now: () => clock });
   };
@@ -24,18 +28,19 @@ const OWNER = '11111111-2222-4333-8444-555555555555', ON = OWNER.replace(/-/g, '
   seen.length = 0; for (const a of [{ p: 'ely', accessToken: 'x', id: 'e' }, { p: 'test', accessToken: '0', id: 't' }, null]) assert.strictEqual((await b.login(a)).signedIn, false); assert.strictEqual(seen.length, 0, 'ни одного запроса');
   await assert.rejects(b.call('ownerPing'), /fbSignedOut/);
   // вход не владельца
-  let st = await b.login({ p: 'ms', id: 'ms-x', accessToken: 'tok-x' }); assert(st.signedIn && !st.owner && st.uid === 'mc-' + OTHER);
+  let st = await b.login({ p: 'ms', id: OTHER, name: 'simeon1alyushev', accessToken: 'tok-x' }); assert(st.signedIn && !st.owner && st.uid === 'mc-' + OTHER);
   await assert.rejects(b.call('ownerPing'), /fbDenied/, 'сервер отказал: обычный игрок');
   await assert.rejects(b.call('ownerStats'), /fbDenied/); await assert.rejects(b.call('format-c'), /fbDenied/, 'неизвестные функции не вызываются');
   assert(!CALLABLE.has('__proto__'));
   // вход владельца
-  const o = mk(); st = await o.login({ p: 'ms', id: 'ms-o', accessToken: 'tok-o' }, { consent: true }); assert(st.signedIn && st.owner);
+  const o = mk(); st = await o.login({ p: 'ms', id: ON, name: 'simeon1alyushev', accessToken: 'tok-o' }, { consent: true }); assert(st.signedIn && st.owner);
   assert.deepStrictEqual({ ...(await o.call('ownerPing')) }.owner, true); assert.strictEqual((await o.call('ownerStats')).users, 1);
+  assert(seen.every(r => !/tok-o|tok-x|accessToken/.test(String(r.body || ''))), 'токен Minecraft на наш сервер НЕ отправляется вообще');
   // токен Minecraft не попадает ни в какие последующие запросы
   seen.length = 0; await o.call('ownerAudit'); assert(seen.every(r => !String(r.body || '').includes('tok-o') && !/tok-o/.test(JSON.stringify(r.headers))), 'токен Minecraft ушёл только при входе');
   // смена аккаунта снимает права сразу, без сети
   seen.length = 0; o.bind('ms-other'); assert(!o.status().signedIn && seen.length === 0); await assert.rejects(o.call('ownerPing'), /fbSignedOut/);
-  st = await o.login({ p: 'ms', id: 'ms-o', accessToken: 'tok-o' }); assert(st.owner);
+  st = await o.login({ p: 'ms', id: ON, name: 'simeon1alyushev', accessToken: 'tok-o' }); assert(st.owner);
   // конфигурация: переименование сборок
   let r = await o.call('ownerConfigSet', { key: 'builds', value: { 'vanilla-sa': { name: 'Классика', desc: 'x' } }, expectRev: 0 }); assert.strictEqual(r.rev, 1);
   await assert.rejects(o.call('ownerConfigSet', { key: 'builds', value: {}, expectRev: 0 }), /fbConflict/);
@@ -57,14 +62,16 @@ const OWNER = '11111111-2222-4333-8444-555555555555', ON = OWNER.replace(/-/g, '
   // токен истёк: клиент сам не шлёт просроченное, сервер тоже откажет
   clock += 56 * 60 * 1000; await assert.rejects(o.call('ownerPing'), /fbSignedOut/); assert(!o.status().signedIn);
   // выход: права пропадают сразу, сервер отзывает токен
-  clock += 1000; const o2 = mk(); await o2.login({ p: 'ms', id: 'ms-o', accessToken: 'tok-o' }); const tok = o2.session.token; await o2.logout(); assert(!o2.status().signedIn);
+  clock += 1000; const o2 = mk(); await o2.login({ p: 'ms', id: ON, name: 'simeon1alyushev', accessToken: 'tok-o' }); const tok = o2.session.token; await o2.logout(); assert(!o2.status().signedIn);
   const dead = await net('https://sa.example.workers.dev/v1/owner/ping', { method: 'GET', headers: { Authorization: 'Bearer ' + tok } }); assert.strictEqual(dead.status, 401, 'токен после выхода не работает');
   // сеть недоступна
   const down = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async () => { throw new Error('ENOTFOUND'); } }); st = await down.login({ p: 'ms', id: 'a', accessToken: 'tok-o' }); assert(!st.signedIn && st.error === 'fbNet'); assert.strictEqual(await down.publicConfig().catch(() => 'err'), 'err');
   // причина отказа сервера доходит до интерфейса (без токена и прочего секретного)
-  const rej = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ ok: false, error: 'badtoken', detail: 'mojang:401' }) }) });
-  st = await rej.login({ p: 'ms', id: 'a', accessToken: 'tok-x' }); assert.strictEqual(st.error, 'fbToken'); assert.strictEqual(st.detail, 'mojang:401', 'detail: ' + JSON.stringify(st));
+  const rej = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async u => String(u).includes('/challenge') ? new Response(JSON.stringify({ ok: true, serverId: 'a'.repeat(48) })) : new Response('', { status: 403 }) });
+  st = await rej.login({ p: 'ms', id: ON, name: 'x', accessToken: 'tok-x' }); assert.strictEqual(st.error, 'fbToken'); assert.strictEqual(st.detail, 'join403', 'detail: ' + JSON.stringify(st));
   assert(!JSON.stringify(st).includes('tok-x'));
+  const rej2 = new Backend({ cfg: { url: 'https://sa.example.workers.dev' }, fetchImpl: async u => String(u).includes('/challenge') ? new Response(JSON.stringify({ ok: true, serverId: 'a'.repeat(48) })) : String(u).includes('/join') ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ ok: false, error: 'badtoken', detail: 'nojoin' }), { status: 401 }) });
+  st = await rej2.login({ p: 'ms', id: ON, name: 'x', accessToken: 'tok-x' }); assert.strictEqual(st.error, 'fbToken'); assert.strictEqual(st.detail, 'nojoin', 'причина сервера доходит до интерфейса');
   assert(events.length > 0);
   console.log('backend client: ok');
 })().catch(e => { console.error(e); process.exit(1); });

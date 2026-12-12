@@ -1,5 +1,5 @@
 // Vox Backend: Cloudflare Worker + D1. Маршруты — см. worker/README.md. Все изменения делает только владелец (проверяется на каждый запрос).
-import { normUuid, ownerUuidFrom, verifyMinecraft, AuthError, signToken, verifyToken, auditEntry, scrub, CONFIG_SCHEMAS, ValidationError,
+import { normUuid, ownerUuidFrom, verifyMinecraft, makeServerId, checkServerId, verifyJoin, AuthError, signToken, verifyToken, auditEntry, scrub, CONFIG_SCHEMAS, ValidationError,
   genCode, normCode, validCode, sha256hex, validNick, TEST_TTL_MS, TEST_MAX_ACTIVE,
   validatePack, validReason, validPackId, PACK_MAX_PENDING, PACK_MAX_TOTAL, REPORTS_TO_HIDE } from './core.mjs';
 
@@ -53,12 +53,17 @@ async function login(req, env, deps, now) {
   if (!secretOk(env)) throw new HttpError(503, 'unconfigured');
   if (!(await rateHit(env, 'login:' + ipOf(req), 20, 600e3, now))) throw new HttpError(429, 'ratelimit');
   const b = await readBody(req);
-  let prof; try { prof = await verifyMinecraft(b.mcToken, deps.fetch); } catch (e) { if (e instanceof AuthError) throw new HttpError(e.code === 'upstream' ? 502 : e.code === 'nolicense' ? 403 : 401, e.code, e.message === e.code ? undefined : e.message); throw e; }
+  let prof; try { prof = b.serverId ? (await checkServerId(env.SESSION_SECRET, b.serverId, now) ? await verifyJoin(b.name, b.serverId, deps.fetch) : (() => { throw new AuthError('badtoken', 'sid'); })()) : await verifyMinecraft(b.mcToken, deps.fetch); } catch (e) { if (e instanceof AuthError) throw new HttpError(e.code === 'upstream' ? 502 : e.code === 'nolicense' ? 403 : 401, e.code, e.message === e.code ? undefined : e.message); throw e; }
   const o = ownerUuidFrom(env.OWNER_UUID), isOwner = !!o && prof.uuid === o;
   // данные о пользователе — только с его согласия; для входа они не нужны
   if (b.consent === true) await env.DB.prepare(`INSERT INTO users(uuid, name, first_seen, last_seen, version) VALUES(?1, ?2, ?3, ?3, ?4) ON CONFLICT(uuid) DO UPDATE SET name = ?2, last_seen = ?3, version = ?4`).bind(prof.uuid, prof.name, now, String(b.version || '').slice(0, 20)).run();
   if (isOwner) await audit(env, prof.uuid, 'owner.login', prof.uuid, {}, now);
   return json(200, { ok: true, token: await signToken(env.SESSION_SECRET, { uuid: prof.uuid, owner: isOwner, name: prof.name }, now), owner: isOwner, uid: 'mc-' + prof.uuid });
+}
+async function challenge(req, env, now) {
+  if (!secretOk(env)) throw new HttpError(503, 'unconfigured');
+  if (!(await rateHit(env, 'chal:' + ipOf(req), 40, 600e3, now))) throw new HttpError(429, 'ratelimit');
+  return json(200, { ok: true, serverId: await makeServerId(env.SESSION_SECRET, now) });
 }
 async function logout(req, env, now) {
   const s = await session(req, env, now);
@@ -244,6 +249,7 @@ export async function handle(req, env, deps = {}) {
   try {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, ''), m = req.method; let g;
     if (m === 'GET' && p === '/v1/config') return await publicConfig(env);
+    if (m === 'POST' && p === '/v1/auth/challenge') return await challenge(req, env, now);
     if (m === 'POST' && p === '/v1/auth/login') return await login(req, env, deps, now);
     if (m === 'POST' && p === '/v1/auth/logout') return await logout(req, env, now);
     if (m === 'POST' && p === '/v1/testaccount/redeem') return await testRedeem(req, env, now);
