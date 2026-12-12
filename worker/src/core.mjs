@@ -20,7 +20,7 @@ export async function verifyMinecraft(token, fetchImpl, timeoutMs = 8000) {
   if (t.length > 4096) throw new AuthError('badtoken', 'long:' + t.length);
   if (!/^[A-Za-z0-9._\-]+$/.test(t)) throw new AuthError('badtoken', 'chars');
   let r;
-  try { r = await fetchImpl(MC_PROFILE, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) }); }
+  try { r = await fetchImpl(MC_PROFILE, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; VoxlinBackend/1.0; +https://voxlin-launcher.pages.dev)' }, signal: AbortSignal.timeout(timeoutMs) }); }
   catch (_) { throw new AuthError('upstream', 'net'); }
   if (r.status === 401 || r.status === 403) throw new AuthError('badtoken', 'mojang:' + r.status);
   if (r.status === 404) throw new AuthError('nolicense');
